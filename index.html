@@ -139,6 +139,20 @@ function maxHerzen() {
 
 const IST_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
+/* Seedbarer Zufallsgenerator (Mulberry32): Alle Zufallsentscheidungen
+   laufen über zufall(), damit der Selbsttest und ?seed=<zahl> im Browser
+   dieselben Aufgaben reproduzieren können. */
+const SEED_TREFFER = /(?:\?|&)seed=(\d+)/.exec(location.search);
+let zufallStatus = SEED_TREFFER ? (Number(SEED_TREFFER[1]) >>> 0) : ((Date.now() & 0xffffffff) >>> 0);
+function zufallSeed() { return zufallStatus; }
+function zufallSeedSetzen(seed) { zufallStatus = seed >>> 0; }
+function zufall() {
+  let t = zufallStatus = (zufallStatus + 0x6D2B79F5) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 /* ============================================================
    2. Bruch – exakte Bruchrechnung (Abschnitt 10.2)
    ------------------------------------------------------------
@@ -458,7 +472,7 @@ function hinweisText(verfahren, sys) {
   return 'Multipliziere passend, damit ein Koeffizient entgegengesetzt ist, und addiere dann.';
 }
 
-function zg(von, bis) { return von + Math.floor(Math.random() * (bis - von + 1)); }
+function zg(von, bis) { return von + Math.floor(zufall() * (bis - von + 1)); }
 function zgNichtNull(von, bis) { let z = 0; while (z === 0) z = zg(von, bis); return z; }
 function istSchoen(b) { return b.istGanz() || bDezimal(b) !== null; }
 function klein(b, grenze) { return b.betrag().zahl() <= grenze; }
@@ -468,7 +482,7 @@ function kgVNenner(m1, m2) { return m1.n * m2.n / ggT(m1.n, m2.n); }
 function erzeugeLoesungspaar(niveau) {
   if (niveau === 'leicht') return { x: bGanz(zg(-9, 9)), y: bGanz(zg(-9, 9)) };
   if (niveau === 'standard') {
-    const n = Math.random() < 0.5 ? 1 : [2, 5, 10][zg(0, 2)];
+    const n = zufall() < 0.5 ? 1 : [2, 5, 10][zg(0, 2)];
     return { x: new Bruch(zg(-9 * n, 9 * n), n), y: new Bruch(zg(-9 * n, 9 * n), n) };
   }
   const n = [1, 1, 2, 2, 3, 3, 4, 5, 6, 10, 12][zg(0, 10)];
@@ -490,10 +504,10 @@ const GEMISCHT_SPECS = [];
 })();
 function gemischtForm() {
   const s = GEMISCHT_SPECS[zg(0, GEMISCHT_SPECS.length - 1)];
-  return { typ: 'gemischt', x: s.x, y: s.y, c: s.c, ordnung: Math.random() < 0.5 ? 'xy' : 'yx' };
+  return { typ: 'gemischt', x: s.x, y: s.y, c: s.c, ordnung: zufall() < 0.5 ? 'xy' : 'yx' };
 }
-function normalFormZufall() { return { typ: 'normal', ordnung: Math.random() < 0.5 ? 'xy' : 'yx' }; }
-function aufgForm(vari) { return { typ: 'aufg', vari: vari, reihenfolge: Math.random() < 0.5 ? 'xb' : 'bx' }; }
+function normalFormZufall() { return { typ: 'normal', ordnung: zufall() < 0.5 ? 'xy' : 'yx' }; }
+function aufgForm(vari) { return { typ: 'aufg', vari: vari, reihenfolge: zufall() < 0.5 ? 'xb' : 'bx' }; }
 
 /* plus: Normalform mit Klammer- oder Binomform dekorieren,
    wenn die Koeffizienten das hergeben (Abschnitt 9.3). */
@@ -545,7 +559,7 @@ function dekoriereBinomY(g) {
 function steigungFuerNiveau(niveau) {
   if (niveau === 'leicht') return bGanz(zg(-3, 3));
   if (niveau === 'standard') {
-    return Math.random() < 0.5 ? bGanz(zg(-3, 3)) : new Bruch(zg(-6, 6), 2);
+    return zufall() < 0.5 ? bGanz(zg(-3, 3)) : new Bruch(zg(-6, 6), 2);
   }
   const n = [2, 3, 4][zg(0, 2)];
   return new Bruch(zg(-4 * n, 4 * n), n);
@@ -620,7 +634,7 @@ function gleichsetzenSteigung(niveau) {
 
 function erzeugeGleichsetzen(niveau, sf) {
   for (let versuch = 0; versuch < 400; versuch++) {
-    const vari = niveau === 'plus' ? 'y' : (Math.random() < 0.7 ? 'y' : 'x');
+    const vari = niveau === 'plus' ? 'y' : (zufall() < 0.7 ? 'y' : 'x');
     const m1 = gleichsetzenSteigung(niveau);
     const m2 = sf === 'eindeutig' ? gleichsetzenSteigung(niveau) : m1;
     const kopf = function (m) {
@@ -692,7 +706,7 @@ function erzeugeGleichsetzen(niveau, sf) {
 /* ---------- Einsetzen: I aufgelöst, II Normalform-artig ---------- */
 function erzeugeEinsetzen(niveau, sf) {
   for (let versuch = 0; versuch < 400; versuch++) {
-    const vari = Math.random() < 0.6 ? 'y' : 'x';
+    const vari = zufall() < 0.6 ? 'y' : 'x';
     const andere = vari === 'y' ? 'x' : 'y';
     let m;
     if (niveau === 'leicht') m = bGanz(zgNichtNull(-4, 4));
@@ -732,7 +746,7 @@ function erzeugeEinsetzen(niveau, sf) {
     if (niveau === 'leicht') g2.form = normalFormZufall();
     else if (niveau === 'standard') g2.form = gemischtForm();
     else if (sf === 'eindeutig') {
-      const r = Math.random();
+      const r = zufall();
       const deko = r < 0.3 ? dekoriereKlammer(g2, 'x')
         : r < 0.5 ? dekoriereBinomX(g2)
         : r < 0.65 ? dekoriereBinomY(g2)
@@ -756,7 +770,7 @@ function erzeugeAddition(niveau, sf) {
       if (niveau === 'leicht') {
         /* schon passend: ein Koeffizientenpaar ist entgegengesetzt */
         a1 = zgNichtNull(-5, 5); b1 = zgNichtNull(-5, 5);
-        if (Math.random() < 0.5) { a2 = -a1; b2 = zgNichtNull(-5, 5); }
+        if (zufall() < 0.5) { a2 = -a1; b2 = zgNichtNull(-5, 5); }
         else { b2 = -b1; a2 = zgNichtNull(-5, 5); }
       } else {
         a1 = zgNichtNull(-6, 6); b1 = zgNichtNull(-6, 6);
@@ -781,11 +795,11 @@ function erzeugeAddition(niveau, sf) {
     const g2 = glNormalform(bGanz(a2), bGanz(b2), c2);
     if (niveau === 'leicht') { g1.form = normalFormZufall(); g2.form = normalFormZufall(); }
     else if (niveau === 'standard') {
-      g1.form = Math.random() < 0.5 ? normalFormZufall() : gemischtForm();
-      g2.form = Math.random() < 0.5 ? normalFormZufall() : gemischtForm();
+      g1.form = zufall() < 0.5 ? normalFormZufall() : gemischtForm();
+      g2.form = zufall() < 0.5 ? normalFormZufall() : gemischtForm();
     } else {
       const deko = function (gg,binomYOk) {
-        const r = Math.random();
+        const r = zufall();
         if (r < 0.3) return dekoriereKlammer(gg, 'x');
         if (r < 0.5) return dekoriereBinomX(gg);
         if (r < 0.65 && binomYOk) return dekoriereBinomY(gg);
@@ -805,8 +819,8 @@ function erzeugeAddition(niveau, sf) {
 function erzeugeAufgabe(verfahren, niveau, sfTyp) {
   let sf = sfTyp;
   if (sf === 'auto' || sf === undefined) {
-    sf = Math.random() < SONDERFALL_WKT[niveau]
-      ? (Math.random() < 0.5 ? 'keine' : 'unendlich') : 'eindeutig';
+    sf = zufall() < SONDERFALL_WKT[niveau]
+      ? (zufall() < 0.5 ? 'keine' : 'unendlich') : 'eindeutig';
   }
   let auf = null;
   for (let i = 0; i < 60 && !auf; i++) {
@@ -2137,7 +2151,7 @@ function weltOptikPruefen(bi) {
       const teile = weg.split('|');
       for (let i = 0; i < 4; i++) {
         partikel('welt', (+teile[0]) + 4 + zg(-3, 3), y0 + (+teile[1]) + 4 + zg(-2, 0),
-          zg(-2, 2) / 15, -0.3 - Math.random() * 0.25, 24 + zg(0, 10), ROT, 'herz');
+          zg(-2, 2) / 15, -0.3 - zufall() * 0.25, 24 + zg(0, 10), ROT, 'herz');
       }
     }
   }
@@ -2164,7 +2178,7 @@ function weltOptikPruefen(bi) {
     const p = gb.gegenstandPos;
     for (let i = 0; i < 8; i++) {
       partikel('welt', p.x * 16 + 8 + zg(-4, 4), y0 + p.y * 16 + 6 + zg(-4, 2),
-        zg(-2, 2) / 12, -0.2 - Math.random() * 0.3, 22 + zg(0, 10),
+        zg(-2, 2) / 12, -0.2 - zufall() * 0.3, 22 + zg(0, 10),
         i % 2 ? GLANZ : GELB, 'stern');
     }
   }
@@ -2484,10 +2498,10 @@ function aktualisiereMonster() {
     } else {
       m.timer--;
       if (m.timer <= 0) {
-        m.timer = 40 + Math.floor(Math.random() * 80);
-        if (Math.random() < 0.4) { m.dx = 0; m.dy = 0; }
+        m.timer = 40 + Math.floor(zufall() * 80);
+        if (zufall() < 0.4) { m.dx = 0; m.dy = 0; }
         else {
-          const r = Math.floor(Math.random() * 4);
+          const r = Math.floor(zufall() * 4);
           m.dx = [1, -1, 0, 0][r];
           m.dy = [0, 0, 1, -1][r];
         }
@@ -2558,13 +2572,13 @@ function starteKampf(m, gi) {
 function erzeugeBossPhasen() {
   const verfahren = VERFAHREN_LISTE.slice();
   for (let i = verfahren.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(zufall() * (i + 1));
     const tmp = verfahren[i]; verfahren[i] = verfahren[j]; verfahren[j] = tmp;
   }
   const sfIndex = zg(0, 3);
   const sf = [];
   for (let i = 0; i < 4; i++) {
-    sf.push(i === sfIndex ? (Math.random() < 0.5 ? 'keine' : 'unendlich') : 'eindeutig');
+    sf.push(i === sfIndex ? (zufall() < 0.5 ? 'keine' : 'unendlich') : 'eindeutig');
   }
   return { verfahren: verfahren, sf: sf };
 }
@@ -2696,7 +2710,7 @@ function kampfGewonnen() {
   const m = KAMPF.monster, gi = KAMPF.gebietIndex;
   const z = GEBIET_ZUSTAND[gi], gb = GEBIETE[gi];
   m.lebt = false;
-  if (Math.random() < 0.3) {
+  if (zufall() < 0.3) {
     z.herzFallen.push({
       bildschirm: m.bildschirm,
       x: Math.max(16, Math.min(224, Math.round(m.x))),
@@ -3245,7 +3259,7 @@ function zeichneKampfRichtig(g, eintritt) {
     for (let i = 0; i < 10; i++) {
       const w = i / 10 * Math.PI * 2;
       partikel('kampf', 128 + Math.cos(w) * 8, 78 + Math.sin(w) * 8,
-        Math.cos(w) * (0.7 + Math.random() * 0.6), Math.sin(w) * (0.7 + Math.random() * 0.6) - 0.25,
+        Math.cos(w) * (0.7 + zufall() * 0.6), Math.sin(w) * (0.7 + zufall() * 0.6) - 0.25,
         16 + zg(0, 8), [GELB, GLANZ, WEISS][i % 3]);
     }
   }
@@ -3504,6 +3518,7 @@ let ereignisse = [];   // Einmal-Ereignisse: 'hoch', 'runter', 'enter', 'niederl
 
 window.addEventListener('keydown', function (e) {
   audioStart();                       /* Audio erst nach Eingabe (Abschnitt 3) */
+  if (e.key === 'f' || e.key === 'F') { vollbildUmschalten(); e.preventDefault(); return; }
   if (SPIEL.zustand === 'kampf') { kampfTastatur(e); return; }
   const k = e.key;
   if (k === 'm' || k === 'M') { tonUmschalten(); return; }
@@ -3592,6 +3607,40 @@ SPIELLEINWAND.addEventListener('touchstart', function (e) {
 SPIELLEINWAND.addEventListener('mousedown', function (e) {
   audioStart();
   verarbeiteTipp(spielKoordinaten(e));
+});
+
+/* ---------- Vollbild (F-Taste, auf Touch-Geräten beim ersten Tipp) ---------- */
+function vollbildUmschalten() {
+  try {
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  } catch (fehler) { /* Nicht unterstützt (z. B. iPhone Safari): still ignorieren */ }
+}
+if (IST_TOUCH) {
+  const vollbildBeimErstenTipp = function () {
+    window.removeEventListener('touchstart', vollbildBeimErstenTipp, true);
+    if (!document.fullscreenElement) vollbildUmschalten();
+  };
+  window.addEventListener('touchstart', vollbildBeimErstenTipp, true);
+}
+
+/* ---------- Pause bei Tab-Wechsel ----------
+   Die Hauptschleife hält ohnehin an (requestAnimationFrame + Delta-
+   Begrenzung), aber die gemessene Spielzeit soll die versteckte
+   Zeit nicht mitzählen, und die Musik soll verstummen. */
+let pauseBeginn = 0;
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) {
+    pauseBeginn = Date.now();
+    if (AUDIO.ctx && AUDIO.ctx.suspend) { try { AUDIO.ctx.suspend(); } catch (fehler) {} }
+  } else if (pauseBeginn) {
+    if (SPIEL.statistik) SPIEL.statistik.start += Date.now() - pauseBeginn;
+    pauseBeginn = 0;
+    if (AUDIO.ctx && AUDIO.ctx.resume) { try { AUDIO.ctx.resume(); } catch (fehler) {} }
+  }
 });
 
 /* ---------- Welt-Logik ---------- */
@@ -3992,7 +4041,7 @@ function zeichneWelt() {
       const staub = [SANDMITTE, SANDMITTE, SANDMITTE, HELLGRAU, HELLGRAU]
         [BILDSCHIRME[SPIELER.bildschirm].gebietIndex];
       partikel('welt', SPIELER.x + 8 + zg(-3, 3), CONFIG.HUD_HOEHE + SPIELER.y + 14,
-        zg(-2, 2) / 14, -0.2 - Math.random() * 0.2, 12 + zg(0, 6), staub, 'staub');
+        zg(-2, 2) / 14, -0.2 - zufall() * 0.2, 12 + zg(0, 6), staub, 'staub');
     }
   }
   VISUELL.miraX = SPIELER.x; VISUELL.miraY = SPIELER.y;
@@ -4273,7 +4322,7 @@ function zeichneEnde() {
   if (VISUELL.letzterZustand !== 'ende') {
     for (let i = 0; i < 14; i++) {
       partikel('ende', zg(16, 240), zg(8, 96), zg(-4, 4) / 14,
-        -0.15 - Math.random() * 0.35, 60 + zg(0, 30), i % 2 ? GELB : GLANZ, 'stern');
+        -0.15 - zufall() * 0.35, 60 + zg(0, 30), i % 2 ? GELB : GLANZ, 'stern');
     }
   }
   g.drawImage(nachtHimmel((SPIEL.frame >> 5) & 1), 0, 0);
@@ -4415,6 +4464,11 @@ function pruefeGenerierteAufgabe(auf, verfahren, niveau) {
 function selbsttest() {
   const fehler = [];
   const protokoll = [];
+
+  /* Fester Seed: Jeder Lauf erzeugt dieselben Aufgaben, ein
+     fehlgeschlagener Test ist mit Seed und Verfahren exakt
+     nachstellbar. */
+  zufallSeedSetzen(20241215);
 
   /* 1. Karten: Maße 16 x 11, nur bekannte Kachelcodes */
   const bekannteCodes = ['.', ',', 'f', 'b', 'c', 'p', 'o', '#', '~', 'x'];
@@ -4699,6 +4753,8 @@ function selbsttest() {
   return fehler;
 }
 window.selbsttest = selbsttest;
+window.zufallSeedSetzen = zufallSeedSetzen;
+window.zufallSeed = zufallSeed;
 if (location.search.indexOf('test') >= 0) selbsttest();
 
 </script>
