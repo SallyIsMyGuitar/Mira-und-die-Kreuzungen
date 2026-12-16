@@ -29,7 +29,7 @@ Ein Lernspiel als **eine einzige Datei `index.html`** im Stil klassischer 8-Bit-
 
 ## 6. Spielwelt und Ablauf
 - **Heldin:** Mira, die Wegfinderin. Story in 2–3 Sätzen: Im Land Lineara kreuzen sich alle Wege an genau einem Punkt. Ein Zauber hat die Kreuzungen verwirrt. Mira muss die Schnittpunkte wiederfinden.
-- **Gebiete** (in fester Reihenfolge, je 2 Bildschirme, je 3 Monster und 1 Gegenstand):
+- **Gebiete** (in fester Reihenfolge, je 2 Bildschirme, je 3 Monster und 1 Gegenstand). Der Gegenstand erscheint, sobald alle Monster des Gebiets besiegt sind. Ausnahme: Der **Hammer liegt schon am Eingang der Höhle**, damit er beim Additionsverfahren nutzbar ist (im Bosskampf stehen alle Gleichungen bereits geordnet):
 
 | Gebiet | Gegenstand | Verfahren |
 |---|---|---|
@@ -40,10 +40,10 @@ Ein Lernspiel als **eine einzige Datei `index.html`** im Stil klassischer 8-Bit-
 | Burg | – | Boss: gemischt mit Verfahrenswahl |
 
 - Den Durchgang zum nächsten Gebiet blockiert ein Hindernis, das erst verschwindet, wenn alle Monster des Gebiets besiegt sind.
-- **Herzen:** Start mit 5. Gelegentlich lassen besiegte Monster ein Herz fallen. Bei 0 Herzen: freundlicher Game-over-Bildschirm, dann Neustart am Anfang des aktuellen Gebiets (kein Neustart des ganzen Spiels).
+- **Herzen:** Start mit 3 (Niveau plus: 2). Nach jedem gewonnenen Kampf füllen sich die Herzen wieder auf. Gelegentlich lassen besiegte Monster ein Herz fallen. Bei 0 Herzen: freundlicher Game-over-Bildschirm, dann Neustart am Anfang des aktuellen Gebiets (kein Neustart des ganzen Spiels).
 - **Monster:** 1 Treffer, also 1 richtig gelöste Aufgabe. Der Boss hat 4 Phasen.
 - **Gegenstände als Werkzeuge im Kampf:** Ab dem Fund ist jeder Gegenstand **einmal pro Aufgabe** einsetzbar (neue Aufgabe oder neue Bossphase lädt ihn wieder auf), ohne Herzverlust oder sonstigen Nachteil.
-  - **Fernrohr:** zeigt eine Skizze beider Geraden im Koordinatensystem (auch senkrechte Geraden `x = c`).
+  - **Fernrohr:** zeigt eine Skizze beider Geraden im Koordinatensystem (auch senkrechte Geraden `x = c`). Auf leicht mit Gitter und Achsenbeschriftung, ab standard nur Achsen und Geraden, damit der Schnittpunkt nicht einfach abgelesen werden kann.
   - **Schwert:** zeigt den ersten Umformungsschritt aus dem Lösungsweg, ohne die Lösung zu verraten.
   - **Bumerang:** macht die Probe mit den eingegebenen Werten x und y und meldet je Gleichung „stimmt“ oder „stimmt nicht“. Die Antwort wird dadurch nicht abgegeben.
   - **Hammer:** zeigt beide Gleichungen in Normalform `ax + by = c`. Nur aktiv, wenn mindestens eine Gleichung nicht schon in Normalform oder aufgelöster Form steht.
@@ -53,7 +53,7 @@ Ein Lernspiel als **eine einzige Datei `index.html`** im Stil klassischer 8-Bit-
 
 ## 7. Steuerung
 - **Tastatur:** Pfeiltasten oder WASD zum Laufen, Enter zum Bestätigen.
-- **iPad:** Touch-Steuerkreuz unten links, A-Taste unten rechts. Nur auf Touch-Geräten einblenden.
+- **iPad:** Touch-Steuerkreuz unten links, A-Taste unten rechts. Nur auf Touch-Geräten einblenden. Mausereignisse, die der Browser kurz nach einer Berührung zusätzlich schickt (z. B. im Vollbild), werden ignoriert, damit keine Eingabe doppelt zählt.
 - **Kampfbildschirm:** eigenes **Bildschirm-Zahlenfeld** (0–9, Komma, Minus, Bruchstrich /, Löschen, OK). So verdeckt die iPad-Tastatur nichts. Die Eingabe über eine physische Tastatur funktioniert zusätzlich.
 
 ## 8. Mathematische Konventionen (Realschule Bayern)
@@ -77,8 +77,8 @@ Je nach Aufgabe ist eine der folgenden Antworten richtig:
 Alle drei Antwortmöglichkeiten werden immer angeboten.
 
 ### 9.2 Verfahren
-- **Grafisch:** Im Kampfbildschirm wird ein Koordinatensystem gezeichnet (−8 bis 8, Gitter, Achsenbeschriftung) mit zwei Geraden in verschiedenen Farben und den Gleichungen daneben. Der Schnittpunkt ist ganzzahlig. Sonderfälle: parallele bzw. identische Geraden.
-- **Gleichsetzungsverfahren:** Beide Gleichungen sind nach derselben Variablen aufgelöst (meist y, manchmal x).
+- **Grafisch:** Im Kampfbildschirm wird ein Koordinatensystem gezeichnet (−8 bis 8, Gitter, Achsenbeschriftung) mit zwei Geraden in verschiedenen Farben und den Gleichungen daneben. Der Schnittpunkt ist ganzzahlig. Sonderfälle: parallele bzw. identische Geraden. Waagrechte Geraden `y = c` kommen vor, aber selten (höchstens etwa jede siebte Aufgabe).
+- **Gleichsetzungsverfahren:** Beide Gleichungen sind nach derselben Variablen aufgelöst (meist y, manchmal x). Beim Gleichsetzungs- und Einsetzungsverfahren enthält jede Gleichung sowohl x als auch y (keine Gleichungen wie `x = −8`).
 - **Einsetzungsverfahren:** Eine Gleichung ist nach x oder y aufgelöst, die andere steht in Normalform `ax + by = c`.
 - **Additionsverfahren:** Beide Gleichungen in Normalform. Je nach Niveau muss eine oder beide Gleichungen vorher multipliziert werden.
 - **Boss (Burg):** Erst die Frage „Welches Verfahren ist hier am geschicktesten?“ (Auswahl aus drei Verfahren, Bonus bei sinnvoller Wahl, aber keine Strafe), dann lösen. Regel für die Bewertung: beide nach derselben Variablen aufgelöst → Gleichsetzen; eine aufgelöst → Einsetzen; beide in Normalform → Addition.
@@ -127,7 +127,7 @@ Der Code wird in klar kommentierte Abschnitte in dieser Reihenfolge gegliedert:
 ## 12. Qualität und Tests
 - Eine Funktion `selbsttest()` (in der Konsole aufrufbar und über `?test` in der URL automatisch gestartet) prüft:
   - die Referenzaufgaben aus 9.4 mit dem `Loeser`
-  - je Verfahren und Niveau **200 generierte Aufgaben**: Die Lösung des `Loeser` muss der beabsichtigten Lösung des `Generator` entsprechen, alle Koeffizienten bleiben im erlaubten Zahlenbereich (Beträge höchstens 20, außer bei binomischen Formeln), keine Gleichung ist trivial (z. B. `0 = 0` vor dem Umformen)
+  - je Verfahren und Niveau **200 generierte Aufgaben**: Die Lösung des `Loeser` muss der beabsichtigten Lösung des `Generator` entsprechen, alle Koeffizienten bleiben im erlaubten Zahlenbereich (Beträge höchstens 20, außer bei binomischen Formeln), keine Gleichung ist trivial (z. B. `0 = 0` vor dem Umformen), beim Gleichsetzen und Einsetzen enthält jede Gleichung x und y
   - den Eingabe-Parser (`0,75`, `0.75`, `3/4`, `-3/4`, `−3/4`, Leerzeichen, ungültige Eingaben)
   - Ausgabe als Tabelle in der Konsole, am Ende „Alle Tests bestanden“ oder eine Liste der Fehler.
 
