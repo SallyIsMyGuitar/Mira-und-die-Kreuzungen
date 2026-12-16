@@ -556,7 +556,14 @@ function dekoriereBinomY(g) {
 
 /* ---------- grafisch: Schnittpunkt immer ganzzahlig ---------- */
 /* ---------- grafisch: Schnittpunkt immer ganzzahlig ---------- */
+/* Waagrechte Geraden (Steigung 0) sind erlaubt, sollen aber nicht
+   jede dritte Aufgabe prägen: Eine gezogene 0 wird meist verworfen. */
 function steigungFuerNiveau(niveau) {
+  let m = steigungRoh(niveau);
+  while (m.istNull() && zufall() < 0.7) m = steigungRoh(niveau);
+  return m;
+}
+function steigungRoh(niveau) {
   if (niveau === 'leicht') return bGanz(zg(-3, 3));
   if (niveau === 'standard') {
     return zufall() < 0.5 ? bGanz(zg(-3, 3)) : new Bruch(zg(-6, 6), 2);
@@ -627,7 +634,9 @@ function erzeugeGrafisch(niveau, sf) {
 /* ---------- Gleichsetzen: beide nach derselben Variablen ---------- */
 function gleichsetzenSteigung(niveau) {
   if (niveau === 'leicht') return bGanz(zgNichtNull(-4, 4));
-  if (niveau === 'standard') return bGanz(zg(-5, 5));
+  /* Steigung 0 würde eine Gleichung ohne x- bzw. y-Term liefern
+     (z. B. x = −8) – das passt nicht zum Gleichsetzen. */
+  if (niveau === 'standard') return bGanz(zgNichtNull(-5, 5));
   const n = [2, 3, 4, 5, 6][zg(0, 4)];
   return new Bruch(zgNichtNull(-3 * n, 3 * n), n);
 }
@@ -710,7 +719,7 @@ function erzeugeEinsetzen(niveau, sf) {
     const andere = vari === 'y' ? 'x' : 'y';
     let m;
     if (niveau === 'leicht') m = bGanz(zgNichtNull(-4, 4));
-    else if (niveau === 'standard') m = bGanz(zg(-5, 5));
+    else if (niveau === 'standard') m = bGanz(zgNichtNull(-5, 5));   /* m = 0 ergäbe y = c bzw. x = c */
     else { const n = [2, 3, 4, 5, 6][zg(0, 4)]; m = new Bruch(zgNichtNull(-3 * n, 3 * n), n); }
     const lsg = erzeugeLoesungspaar(niveau);
     const b0 = bSub(lsg[vari], bMul(m, lsg[andere]));
@@ -1975,12 +1984,14 @@ function kachel(gebietId, code, variante, frame, maske) {
    1 px dunklerer Randlinie für gute Lesbarkeit (Schulbetrieb, iPad).
    Je Aufgabenstellung einmal vorgerendert (Offscreen-Canvas). */
 const KOSYS_CACHE = new Map();
-function kosysMalen(g, gl1, gl2) {
+/* skizze = true: nur Achsen und Geraden, ohne Gitter und Zahlen
+   (Fernrohr ab Niveau standard: Lage erkennen, aber nicht ablesen). */
+function kosysMalen(g, gl1, gl2, skizze) {
   const F = PALETTE;
   g.fillStyle = F[WEISS]; g.fillRect(0, 0, 128, 128);
   /* Nebenlinien: helles, dezentes Grau */
   g.fillStyle = F[HELLGRAU];
-  for (let i = 0; i <= 16; i++) {
+  for (let i = 0; i <= 16 && !skizze; i++) {
     if (i === 8) continue;
     g.fillRect(0, i * 8, 128, 1);
     g.fillRect(i * 8, 0, 1, 128);
@@ -1990,7 +2001,7 @@ function kosysMalen(g, gl1, gl2) {
   g.fillRect(0, 64, 128, 1);
   g.fillRect(64, 0, 1, 128);
   /* Achsenbeschriftung alle 4 Einheiten */
-  for (let k = -8; k <= 8; k += 4) {
+  for (let k = -8; k <= 8 && !skizze; k += 4) {
     if (k === 0) continue;
     const zx = 64 + k * 8, zy = 64 - k * 8;
     const t = String(k).replace('-', '−');
@@ -2041,13 +2052,13 @@ function kosysMalen(g, gl1, gl2) {
   linie(geradeAus(gl1), ROT, DUNKELROT);
   linie(geradeAus(gl2), BLAU, DUNKELBLAU);
 }
-function zeichneKoordinatensystem(g, links, oben, gl1, gl2) {
-  const key = glAnzeige(gl1) + ' § ' + glAnzeige(gl2);
+function zeichneKoordinatensystem(g, links, oben, gl1, gl2, skizze) {
+  const key = glAnzeige(gl1) + ' § ' + glAnzeige(gl2) + (skizze ? ' § skizze' : '');
   let c = KOSYS_CACHE.get(key);
   if (!c) {
     c = document.createElement('canvas');
     c.width = 128; c.height = 128;
-    kosysMalen(c.getContext('2d'), gl1, gl2);
+    kosysMalen(c.getContext('2d'), gl1, gl2, skizze);
     if (KOSYS_CACHE.size > 16) KOSYS_CACHE.clear();   /* Cache klein halten */
     KOSYS_CACHE.set(key, c);
   }
@@ -2371,9 +2382,11 @@ const GEBIETE = [
     karten: [KARTE_HOEHLE_0, KARTE_HOEHLE_1],
     monsterSpawns: [{ k: 0, x: 5, y: 2 }, { k: 0, x: 10, y: 7 }, { k: 1, x: 8, y: 7 }],
     verhalten: 'jagd', monsterName: 'Flederwicht',
-    gegenstandName: 'Hammer', gegenstandPos: { k: 1, x: 8, y: 2 },
+    /* Der Hammer liegt gleich am Eingang, damit er beim Additionsverfahren
+       in der Höhle hilft (im Bosskampf stehen alle Gleichungen schon geordnet). */
+    gegenstandName: 'Hammer', gegenstandPos: { k: 0, x: 3, y: 4 }, gegenstandSofort: true,
     text: 'In der Höhle lauern die wirrsten Gleichungen.',
-    gegenstandText: 'Der Hammer! Er zerschlägt jede Blockade.',
+    gegenstandText: 'Der Hammer! Er bringt wirre Gleichungen in Normalform.',
     textWo: 'in der Höhle'
   },
   {
@@ -2458,7 +2471,7 @@ function gebietZuruecksetzen(gi) {
   const gb = GEBIETE[gi];
   const z = {
     besiegt: false,
-    gegenstandDraussen: false,
+    gegenstandDraussen: !!gb.gegenstandSofort,
     gegenstandMitgenommen: false,
     herzFallen: [],
     monster: [],
@@ -3161,7 +3174,7 @@ function zeichneKampfAlgebraisch(g) {
   if (KAMPF.fernrohrOffen) {
     const py = lueckeY + 14;
     panelZeichnen(g, 0, py, 256, 240 - py);
-    zeichneKoordinatensystem(g, 64, py, sys.g1, sys.g2);
+    zeichneKoordinatensystem(g, 64, py, sys.g1, sys.g2, KAMPF.niveau !== 'leicht');
     zeichneTextMitte(g, 'Schließen: Enter oder antippen', py + 134, HELLGRAU);
     KAMPF.regionen.push({ x: 0, y: py, b: 256, h: 240 - py, aktion: 'werkzeugZu' });
     return;
@@ -3549,15 +3562,29 @@ window.addEventListener('blur', function () {
 
 /* Touch-Steuerkreuz und A-Taste (nur auf Touch-Geräten sichtbar). */
 if (IST_TOUCH) document.getElementById('touch').style.display = 'block';
+
+/* Doppelte Eingaben verhindern: Ist ein touchstart nicht abbrechbar
+   (z. B. im Vollbild), schickt der Browser zusätzlich einen
+   Mausklick hinterher. Mausereignisse kurz nach einer Berührung
+   werden deshalb ignoriert. */
+let letzteBeruehrung = -1e9;
+window.addEventListener('touchstart', function () { letzteBeruehrung = Date.now(); },
+  { capture: true, passive: true });
+function mausNachBeruehrung(e) {
+  return e.type.indexOf('mouse') === 0 && Date.now() - letzteBeruehrung < 800;
+}
+
 function knopfVerhalten(id, taste, ereignis) {
   const el = document.getElementById(id);
   const an = function (e) {
+    if (mausNachBeruehrung(e)) return;
     e.preventDefault();
     audioStart();                     /* Audio erst nach Eingabe (Abschnitt 3) */
     if (taste) TASTEN[taste] = true;
     if (ereignis) ereignisse.push(ereignis);
   };
   const aus = function (e) {
+    if (mausNachBeruehrung(e)) return;
     e.preventDefault();
     if (taste) TASTEN[taste] = false;
   };
@@ -3605,6 +3632,7 @@ SPIELLEINWAND.addEventListener('touchstart', function (e) {
   verarbeiteTipp(spielKoordinaten(e.changedTouches[0]));
 }, { passive: false });
 SPIELLEINWAND.addEventListener('mousedown', function (e) {
+  if (mausNachBeruehrung(e)) return;
   audioStart();
   verarbeiteTipp(spielKoordinaten(e));
 });
@@ -4147,7 +4175,7 @@ function zeichneTitel() {
     IST_TOUCH ? 'Antippen wählt das Niveau' : 'Enter: Bestätigen',
     188, HELLGRAU);
   zeichneTextMitte(g, 'M: Ton an/aus', 200, HELLGRAU);
-  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, 'Enter: Spiel starten', 212, GELB);
+  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, IST_TOUCH ? 'Antippen: Spiel starten' : 'Enter: Spiel starten', 212, GELB);
   zeichneSprite(g, MIRA.unten[0], 24, 214);
   zeichneSprite(g, MONSTER_SPRITES.burg, 216, 214);
 }
@@ -4157,7 +4185,7 @@ function zeichneTitel() {
    sprite (Gebiets-Id des Monsters, optional). */
 function geschichteSeiten() {
   const steuerung = IST_TOUCH
-    ? ['Mit dem Steuerkreuz läufst du.', 'Mit A bestätigst du.']
+    ? ['Mit dem Steuerkreuz läufst', 'du. A bestätigt.']   /* max. 27 Zeichen (Einrückung) */
     : ['Mit Pfeiltasten oder WASD', 'läufst du. Enter bestätigt.'];
   return [
     { titel: 'LINEARA', sprite: 'wiese', zeilen: [
@@ -4248,7 +4276,8 @@ const GEBIET_SEITEN = [
     'Normalform. Addiere sie so,',
     'dass eine Variable wegfällt.',
     'Multipliziere vorher, wenn',
-    'es nötig ist.'
+    'es nötig ist. Am Eingang',
+    'liegt der Hammer für dich!'
   ] },
   { titel: 'DIE BURG', sprite: 'burg', zeilen: [
     'Hier wohnt der Wirrzauberer!',
@@ -4296,7 +4325,7 @@ function zeichneGameover() {
   zeichneTextMitte(g, 'Der Zauber war stärker.', 104, WEISS);
   zeichneTextMitte(g, 'Keine Sorge! Mira versucht es', 118, HELLGRAU);
   zeichneTextMitte(g, 'am Anfang des Gebiets erneut.', 128, HELLGRAU);
-  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, 'Enter: Weiter', 160, GELB);
+  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, IST_TOUCH ? 'Antippen: Weiter' : 'Enter: Weiter', 160, GELB);
 }
 
 /* Übungstipp: schwächstes Verfahren heraussuchen (Abschnitt 6) */
@@ -4315,6 +4344,11 @@ function uebungsTipp(st) {
   return 'Du beherrschst alle Verfahren. Gut gemacht!';
 }
 
+/* Wert der Auswertung rechtsbündig (endet bei x = 232), damit auch
+   lange Angaben wie „23 min 05 s" im Bild bleiben. */
+function wertRechts(g, text, y, farbe) {
+  zeichneText(g, text, 232 - textBreite(text), y, farbe);
+}
 function zeichneEnde() {
   const g = KONTEXT;
   g.fillStyle = PALETTE[SCHWARZ]; g.fillRect(0, 0, 256, 240);
@@ -4331,8 +4365,8 @@ function zeichneEnde() {
   textMitKontur(g, 'GERETTET!', 24, GELB, 2);
   /* Abschluss der Story (Abschnitt 6) */
   zeichneTextMitte(g, 'Der Wirrzauberer ist besiegt.', 46, WEISS);
-  zeichneTextMitte(g, 'Der Zauber weicht: Die Kreuzungen', 56, WEISS);
-  zeichneTextMitte(g, 'von Lineara finden sich wieder.', 66, WEISS);
+  zeichneTextMitte(g, 'Der Zauber weicht: Die Wege', 56, WEISS);
+  zeichneTextMitte(g, 'finden ihre Kreuzungen wieder.', 66, WEISS);
   zeichneTextMitte(g, 'Danke, Mira!', 78, HELLGRUEN);
   /* Auswertung (Abschnitt 6) */
   zeichneTextMitte(g, 'Auswertung', 92, GELB);
@@ -4344,33 +4378,32 @@ function zeichneEnde() {
       const r = st.jeVerfahren[v][0], f = st.jeVerfahren[v][1];
       zeichneText(g, VERFAHREN_KURZ[v] + ':', 24, y, WEISS);
       const quote = r + f > 0 ? r / (r + f) : 1;
-      zeichneText(g, r + ' von ' + (r + f), 196, y, quote < 0.7 ? ROT : HELLGRUEN);
+      wertRechts(g, r + ' von ' + (r + f), y, quote < 0.7 ? ROT : HELLGRUEN);
       y += 8;
     });
     zeichneText(g, 'Sonderfälle:', 24, y, WEISS);
-    zeichneText(g, st.sonderfall[0] + ' von ' + (st.sonderfall[0] + st.sonderfall[1]), 196, y, WEISS);
+    wertRechts(g, st.sonderfall[0] + ' von ' + (st.sonderfall[0] + st.sonderfall[1]), y, WEISS);
     y += 8;
     zeichneText(g, 'Boss-Wahl:', 24, y, WEISS);
-    zeichneText(g, st.wahl[0] + ' von ' + (st.wahl[0] + st.wahl[1]), 196, y, WEISS);
+    wertRechts(g, st.wahl[0] + ' von ' + (st.wahl[0] + st.wahl[1]), y, WEISS);
     y += 8;
     /* benötigte Zeit */
     const sek = Math.max(0, Math.floor((SPIEL.endZeit - st.start) / 1000));
     zeichneText(g, 'Zeit:', 24, y, WEISS);
-    zeichneText(g, Math.floor(sek / 60) + ' min ' + (sek % 60 < 10 ? '0' : '') + (sek % 60) + ' s',
-      196, y, WEISS);
+    wertRechts(g, Math.floor(sek / 60) + ' min ' + (sek % 60 < 10 ? '0' : '') + (sek % 60) + ' s', y, WEISS);
     y += 8;
     /* Anzahl der Fehlversuche */
     const fehl = st.jeVerfahren.grafisch[1] + st.jeVerfahren.gleichsetzen[1]
       + st.jeVerfahren.einsetzen[1] + st.jeVerfahren.addition[1];
     zeichneText(g, 'Fehlversuche:', 24, y, WEISS);
-    zeichneText(g, String(fehl), 196, y, fehl === 0 ? HELLGRUEN : WEISS);
+    wertRechts(g, String(fehl), y, fehl === 0 ? HELLGRUEN : WEISS);
     y += 12;
     /* kurzer Übungstipp */
     textUmbruch(uebungsTipp(st), 30).forEach(function (z) {
       zeichneTextMitte(g, z, y, GELB); y += 8;
     });
   }
-  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, 'Enter: Zurück zum Titel', 228, GELB);
+  if ((SPIEL.frame >> 4) & 1) zeichneTextMitte(g, IST_TOUCH ? 'Antippen: Zum Titel' : 'Enter: Zurück zum Titel', 228, GELB);
   partikelZeichnen(g, 'ende');
 }
 
@@ -4431,6 +4464,11 @@ function pruefeGenerierteAufgabe(auf, verfahren, niveau) {
   for (let i = 0; i < 2; i++) {
     const g = i === 0 ? sys.g1 : sys.g2;
     if (g.a.istNull() && g.b.istNull()) return 'Gleichung ' + (i + 1) + ' ist trivial';
+    /* Gleichsetzen/Einsetzen: jede Gleichung enthält x und y
+       (sonst wäre z. B. x = −8 schon die halbe Lösung). */
+    if ((verfahren === 'gleichsetzen' || verfahren === 'einsetzen') && (g.a.istNull() || g.b.istNull())) {
+      return 'Gleichung ' + (i + 1) + ' ohne x- oder y-Term: ' + glAnzeige(g);
+    }
     const t = glAnzeige(g);
     if (t === '0 = 0') return 'Anzeige „0 = 0"';
     texte.push(t);
