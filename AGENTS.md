@@ -13,7 +13,7 @@ Ein Lernspiel als **eine einzige Datei `index.html`** im Stil klassischer 8-Bit-
 - Genau **eine Datei `index.html`**: HTML, CSS und JavaScript in einer Datei. Vanilla JS, kein Framework, kein Build-Schritt.
 - **Keine externen Ressourcen**: kein CDN, keine Webfonts, keine Bilddateien, keine Netzwerkanfragen (Datenschutz, Einbettung auf einer Schulwebseite). Sprites werden als Pixel-Arrays im Code definiert, Sound wird mit der Web Audio API erzeugt.
 - Muss in **Safari auf dem iPad** und in Chrome/Safari auf dem Mac laufen.
-- Keine Fehler in der Konsole. Kein `localStorage` nötig (kurze Einheit). Falls doch verwendet: in try/catch einschließen.
+- Keine Fehler in der Konsole. `localStorage` nur für den Spielstand (Abschnitt 6), immer in try/catch. Ohne Speicher läuft das Spiel normal weiter.
 - Keine personenbezogenen Daten erfassen oder anzeigen.
 
 ## 4. Grafikstil
@@ -49,12 +49,13 @@ Ein Lernspiel als **eine einzige Datei `index.html`** im Stil klassischer 8-Bit-
   - **Hammer:** zeigt beide Gleichungen in Normalform `ax + by = c`. Nur aktiv, wenn mindestens eine Gleichung nicht schon in Normalform oder aufgelöster Form steht.
   - Auf Niveau **plus** ist nur der Bumerang einsetzbar (Probe ist Kontrolle, keine Hilfe). Im grafischen Kampf ist ebenfalls nur der Bumerang sinnvoll.
 - **Startbildschirm:** Titel, kurze Story, Wahl des Niveaus (leicht / standard / plus), Steuerungshinweise.
+- **Spielstand:** Der Fortschritt wird lokal im Browser gesichert (ohne Namen) und auf dem Startbildschirm als „Weiterspielen“ angeboten. Ein neues Spiel überschreibt ihn, nach dem Sieg über den Boss wird er gelöscht. Beschädigte Stände werden ignoriert.
 - **Endbildschirm:** Auswertung mit Trefferquote je Verfahren und Sonderfälle, benötigte Zeit, Anzahl der Fehlversuche. Kurzer Tipp, welches Verfahren noch geübt werden sollte.
 
 ## 7. Steuerung
 - **Tastatur:** Pfeiltasten oder WASD zum Laufen, Enter zum Bestätigen.
-- **iPad:** Touch-Steuerkreuz unten links, A-Taste unten rechts. Nur auf Touch-Geräten einblenden. Mausereignisse, die der Browser kurz nach einer Berührung zusätzlich schickt (z. B. im Vollbild), werden ignoriert, damit keine Eingabe doppelt zählt.
-- **Kampfbildschirm:** eigenes **Bildschirm-Zahlenfeld** (0–9, Komma, Minus, Bruchstrich /, Löschen, OK). So verdeckt die iPad-Tastatur nichts. Die Eingabe über eine physische Tastatur funktioniert zusätzlich.
+- **iPad:** Touch-Steuerkreuz unten links, A-Taste unten rechts. Nur auf Touch-Geräten einblenden. Im Kampf sind Steuerkreuz und A-Taste ausgeblendet, damit sie das Zahlenfeld nicht verdecken; der Lösungsweg lässt sich per Wischen scrollen. Mausereignisse, die der Browser kurz nach einer Berührung zusätzlich schickt (z. B. im Vollbild), werden ignoriert, damit keine Eingabe doppelt zählt.
+- **Kampfbildschirm:** eigenes **Bildschirm-Zahlenfeld** (0–9, Komma, Minus, Bruchstrich /, ← für das letzte Zeichen, AC für das ganze Feld, OK). So verdeckt die iPad-Tastatur nichts. Die Eingabe über eine physische Tastatur funktioniert zusätzlich.
 
 ## 8. Mathematische Konventionen (Realschule Bayern)
 - Dezimaltrennzeichen ist das **Komma**. Die Eingabe akzeptiert `0,75`, `0.75`, `3/4` und `-3/4` als gleichwertig.
@@ -116,7 +117,8 @@ Der Code wird in klar kommentierte Abschnitte in dieser Reihenfolge gegliedert:
 
 ## 11. Feedback im Kampf (didaktisch wichtig)
 - **Richtig:** kurze positive Rückmeldung, Treffer-Animation, Monster verliert Leben.
-- **Falsch:** Mira verliert ein Herz. Dann wird der **vollständige Lösungsweg** im passenden Verfahren angezeigt, Zeile für Zeile, wie im Heft. Dazu ein gezielter Hinweis, wenn ein typischer Fehler erkennbar ist:
+- **Erster Fehler (leicht und standard):** kein Herzverlust. Es gibt einen kurzen Hinweis passend zur eingegebenen Antwort, dann bleibt dieselbe Aufgabe für einen zweiten Versuch stehen. Der Fehler zählt in der Auswertung mit. Dieselbe falsche Antwort noch einmal abzugeben, zählt nicht als Versuch.
+- **Falsch (zweiter Fehler, auf plus schon der erste):** Mira verliert ein Herz. Dann wird der **vollständige Lösungsweg** im passenden Verfahren angezeigt, Zeile für Zeile, wie im Heft. Dazu ein gezielter Hinweis, wenn ein typischer Fehler erkennbar ist:
   - Vorzeichen vertauscht (Eingabe ist −x oder −y der Lösung)
   - x und y vertauscht
   - nur eine Variable richtig → „Hast du den zweiten Wert richtig eingesetzt?“
@@ -129,6 +131,7 @@ Der Code wird in klar kommentierte Abschnitte in dieser Reihenfolge gegliedert:
   - die Referenzaufgaben aus 9.4 mit dem `Loeser`
   - je Verfahren und Niveau **200 generierte Aufgaben**: Die Lösung des `Loeser` muss der beabsichtigten Lösung des `Generator` entsprechen, alle Koeffizienten bleiben im erlaubten Zahlenbereich (Beträge höchstens 20, außer bei binomischen Formeln), keine Gleichung ist trivial (z. B. `0 = 0` vor dem Umformen), beim Gleichsetzen und Einsetzen enthält jede Gleichung x und y
   - den Eingabe-Parser (`0,75`, `0.75`, `3/4`, `-3/4`, `−3/4`, Leerzeichen, ungültige Eingaben)
+  - Hinweise zum zweiten Versuch (Länge), Pixelschrift für alle erzeugten Texte, Abweisen beschädigter Spielstände
   - Ausgabe als Tabelle in der Konsole, am Ende „Alle Tests bestanden“ oder eine Liste der Fehler.
 
 ## 13. Arbeitsweise für den Agenten
