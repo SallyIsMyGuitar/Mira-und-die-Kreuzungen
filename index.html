@@ -1023,8 +1023,7 @@ function erzeugeWeg(sys, verfahren, l) {
       Z.push('');
       wz('L = { }');
     } else {
-      wz('Beide Gleichungen beschreiben dieselbe');
-      wz('Gerade – jeder ihrer Punkte ist eine Lösung.');
+      wz('Beide Gleichungen beschreiben dieselbe Gerade – jeder ihrer Punkte ist eine Lösung.');
       Z.push('');
       wz('L = {(x|y) | ' + geradeAnzeige(gr1) + '}');
     }
@@ -1062,8 +1061,7 @@ function erzeugeWeg(sys, verfahren, l) {
       Z.push('');
       wz('L = { }');
     } else {
-      wz('Das ist immer wahr – beide Gleichungen');
-      wz('gehören zur selben Geraden!');
+      wz('Das ist immer wahr – beide Gleichungen gehören zur selben Geraden!');
       Z.push('');
       wz('L = {(x|y) | ' + geradeAnzeige(geradeAus(sys.g1)) + '}');
     }
@@ -1108,13 +1106,11 @@ function erzeugeWeg(sys, verfahren, l) {
       Z.push('');
       wz(loesungsmengeAnzeige(l));
     } else if (!cNeu.istNull()) {
-      wz('Widerspruch – die eingesetzte');
-      wz('Gleichung ist nie erfüllt. Keine Lösung!');
+      wz('Widerspruch – die eingesetzte Gleichung ist nie erfüllt. Keine Lösung!');
       Z.push('');
       wz('L = { }');
     } else {
-      wz('Immer wahr – beide Gleichungen');
-      wz('beschreiben dieselbe Gerade!');
+      wz('Immer wahr – beide Gleichungen beschreiben dieselbe Gerade!');
       Z.push('');
       wz('L = {(x|y) | ' + geradeAnzeige(geradeAus(sys.g1)) + '}');
     }
@@ -1138,13 +1134,11 @@ function erzeugeWeg(sys, verfahren, l) {
   if (l.typ !== 'eindeutig') {
     wz(opText + ': 0 = ' + bAnzeigen(sC));
     if (!sC.istNull()) {
-      wz('Widerspruch – die Gleichungen passen');
-      wz('nie zusammen. Keine Lösung!');
+      wz('Widerspruch – die Gleichungen passen nie zusammen. Keine Lösung!');
       Z.push('');
       wz('L = { }');
     } else {
-      wz('Immer wahr – beide Gleichungen');
-      wz('beschreiben dieselbe Gerade!');
+      wz('Immer wahr – beide Gleichungen beschreiben dieselbe Gerade!');
       Z.push('');
       wz('L = {(x|y) | ' + geradeAnzeige(geradeAus(sys.g1)) + '}');
     }
@@ -1288,13 +1282,14 @@ const SCHRIFT = {
   ' ': '0000000000000000', '.': '0000000000001000', ',': '0000000000102000',
   '!': '1010101010001000', '?': '3844040810001000', ':': '0000100000001000',
   ';': '0000100000102000', '-': '0000000038000000', '−': '000000007C000000',
+  '–': '00000000FE000000', '←': '0010307E30100000', '_': '0000000000007C00',
   '+': '0000001038100000', '=': '0000003800380000', '(': '1020202020201000',
   ')': '1008080808081000', '{': '0810102010100800', '}': '1008080408081000',
   '[': '3020202020203000', ']': '1808080808081800', '|': '1010101010101000',
   '∧': '1028284444820000', '·': '0000001000000000', '²': '1808101800000000',
   '/': '0408102040000000', '*': '0000281028000000', '"': '4444000000000000',
   "'": '1010000000000000', '<': '0000081020100800', '>': '0000201008102000',
-  '✓': '0004020106083040', '→': '0000027E02000000',
+  '✓': '0002040488502000', '→': '0000027E02000000',
   '▲': '001C3E7FFF000000', '▼': '000000FF7F3E1C00'
 };
 
@@ -2560,6 +2555,7 @@ function starteKampf(m, gi) {
     meldung: '', meldungDauer: 0,
     hinweisOffen: false, richtigTimer: 0,
     werkzeugBenutzt: {}, werkzeugText: '', fernrohrOffen: false,
+    versuch: 1, versuchHinweis: '', letzteFalsche: '',   /* zweiter Versuch (11) */
     wegZeilen: [], wegScroll: 0, wegSichtbar: 20, fehlerHinweis: '',
     regionen: [],
     bossPhasen: null, bossSf: null, bossPhase: 0,
@@ -2569,10 +2565,12 @@ function starteKampf(m, gi) {
     /* Boss (Burg): 4 Phasen, je Phase ein anderes Verfahren in
        gemischter Reihenfolge, mindestens ein Sonderfall (9.2).
        Vor jeder algebraischen Aufgabe steht die Verfahrenswahl. */
-    const phasen = erzeugeBossPhasen();
+    /* Die Phasen hängen am Boss, damit ein Kampf nach dem Weiterspielen
+       in der erreichten Phase weitergeht. */
+    const phasen = m.phasen || (m.phasen = erzeugeBossPhasen());
     KAMPF.bossPhasen = phasen.verfahren;
     KAMPF.bossSf = phasen.sf;
-    KAMPF.bossPhase = 0;
+    KAMPF.bossPhase = 4 - m.hp;
     bossAufgabeErzeugen(true);
   } else {
     neueAufgabe('auto');
@@ -2630,6 +2628,7 @@ function bossAufgabeErzeugen(mitWahl) {
   KAMPF.wahlAuswahl = 0;
   /* Werkzeuge wieder aufladen (Abschnitt 6) */
   KAMPF.werkzeugBenutzt = {}; KAMPF.werkzeugText = ''; KAMPF.fernrohrOffen = false;
+  KAMPF.versuch = 1; KAMPF.versuchHinweis = ''; KAMPF.letzteFalsche = '';
   KAMPF.modus = (mitWahl && v !== 'grafisch') ? 'wahl' : 'aufgabe';
   if (KAMPF.modus === 'aufgabe') kampfMeldung('Phase ' + (KAMPF.bossPhase + 1) + ' von 4');
 }
@@ -2646,6 +2645,7 @@ function neueAufgabe(sfTyp) {
   KAMPF.modus = 'aufgabe';
   /* Werkzeuge wieder aufladen (Abschnitt 6) */
   KAMPF.werkzeugBenutzt = {}; KAMPF.werkzeugText = ''; KAMPF.fernrohrOffen = false;
+  KAMPF.versuch = 1; KAMPF.versuchHinweis = ''; KAMPF.letzteFalsche = '';
 }
 
 /* Verfahrenswahl im Bosskampf (9.2): Auswahl aus drei Verfahren,
@@ -2669,8 +2669,14 @@ function kampfZeichen(z) {
   if (z === '.') z = ',';
   if (z === '-') z = '−';
   const feld = KAMPF.feldAktiv === 'x' ? 'eingabeX' : 'eingabeY';
+  /* Im grafischen Kampf liegt der Hinweis über dem Koordinatensystem */
+  if (KAMPF.verfahren === 'grafisch') KAMPF.versuchHinweis = '';
   if (KAMPF[feld].length >= 8) return;
   KAMPF[feld] += z;
+}
+function kampfZeichenLoeschen() {
+  const feld = KAMPF.feldAktiv === 'x' ? 'eingabeX' : 'eingabeY';
+  KAMPF[feld] = KAMPF[feld].slice(0, -1);
 }
 function kampfFeldLeeren() { KAMPF[KAMPF.feldAktiv === 'x' ? 'eingabeX' : 'eingabeY'] = ''; }
 function kampfFeldWechseln(welches) { KAMPF.feldAktiv = welches; }
@@ -2682,8 +2688,52 @@ function kampfOK() {
   if (!bx || !by) { kampfMeldung('Gib in beide Felder eine Zahl ein.'); return; }
   kampfAntwort({ typ: 'paar', x: bx, y: by });
 }
+/* Zweiter Versuch (Abschnitt 11): Auf leicht und standard kostet der
+   erste Fehler kein Herz, stattdessen gibt es einen gezielten Hinweis
+   zur eingegebenen Antwort. Reine Funktion (Selbsttest). */
+function versuchHinweisText(auf, verfahren, antwort) {
+  const l = auf.loesung, sys = auf.system, grafisch = verfahren === 'grafisch';
+  if (antwort.typ !== 'paar') {
+    if (l.typ === 'eindeutig') {
+      return grafisch ? 'Schau genau: Schneiden sich die Geraden doch?'
+        : 'Hier bleibt eine Variable übrig. Rechne noch einmal nach.';
+    }
+    return grafisch ? 'Sonderfall stimmt! Liegen die Geraden neben- oder aufeinander?'
+      : 'Ein Sonderfall ist es! Ist die letzte Zeile deiner Rechnung wahr oder falsch?';
+  }
+  const passt = function (g) {
+    return bGleich(bAdd(bMul(g.a, antwort.x), bMul(g.b, antwort.y)), g.c);
+  };
+  const p1 = passt(sys.g1), p2 = passt(sys.g2);
+  if (p1 && p2) return 'Dein Punkt passt zu beiden Gleichungen. Gibt es noch mehr solche Punkte?';
+  if (l.typ !== 'eindeutig') {
+    return grafisch ? 'Vergleiche den Verlauf beider Geraden. Was fällt dir auf?'
+      : 'Achte auf die Variablen: Bleibt beim Rechnen noch eine übrig?';
+  }
+  if (bGleich(antwort.x, l.y) && bGleich(antwort.y, l.x)) return 'Prüfe die Reihenfolge: Welcher Wert ist x, welcher y?';
+  if (bGleich(antwort.x, l.x.neg()) && bGleich(antwort.y, l.y.neg())) return 'Fast! Achte auf die Vorzeichen.';
+  if (bGleich(antwort.x, l.x) || bGleich(antwort.y, l.y)) {
+    return grafisch ? 'Ein Wert stimmt schon! Lies den anderen noch einmal ab.'
+      : 'Ein Wert stimmt schon! Berechne den anderen noch einmal.';
+  }
+  if (p1 !== p2) {
+    return 'Deine Werte passen zu ' + (p1 ? 'I' : 'II') + ', aber nicht zu ' + (p1 ? 'II' : 'I') + '.';
+  }
+  return grafisch ? 'Lies noch einmal ab: erst x, dann y.'
+    : 'Deine Werte passen weder zu I noch zu II. Rechne noch einmal nach.';
+}
+function antwortSchluessel(a) {
+  return a.typ === 'paar' ? a.x.z + '/' + a.x.n + '|' + a.y.z + '/' + a.y.n : a.typ;
+}
+
 function kampfAntwort(antwort) {
   if (KAMPF.modus !== 'aufgabe') return;
+  /* Dieselbe falsche Antwort noch einmal (z. B. doppelt getippt) zählt nicht. */
+  if (KAMPF.letzteFalsche && KAMPF.letzteFalsche === antwortSchluessel(antwort)) {
+    kampfMeldung(KAMPF.verfahren === 'grafisch' ? 'Das war schon falsch. Ändere deine Antwort.'
+      : 'Diese Antwort war schon falsch. Ändere sie erst.');
+    return;
+  }
   KAMPF.fernrohrOffen = false; KAMPF.werkzeugText = '';
   const erg = pruefeAntwort(KAMPF.aufgabe.loesung, antwort);
   /* Statistik für den Endbildschirm (Abschnitt 6) */
@@ -2697,6 +2747,13 @@ function kampfAntwort(antwort) {
     effekt('treffer');
     KAMPF.modus = 'richtig';
     KAMPF.richtigTimer = 55;
+  } else if (KAMPF.versuch === 1 && KAMPF.niveau !== 'plus') {
+    /* Erster Fehler: gezielter Hinweis, gleiche Aufgabe noch einmal (11) */
+    effekt('fehler');
+    KAMPF.versuch = 2;
+    KAMPF.letzteFalsche = antwortSchluessel(antwort);
+    KAMPF.versuchHinweis = versuchHinweisText(KAMPF.aufgabe, KAMPF.verfahren, antwort);
+    KAMPF.meldungDauer = 0; KAMPF.hinweisOffen = false;
   } else {
     /* Falsch: ein Herz verloren, dann der komplette Lösungsweg (11) */
     SPIELER.herzen--;
@@ -2707,6 +2764,7 @@ function kampfAntwort(antwort) {
     KAMPF.wegScroll = 0;
     KAMPF.modus = 'weg';
   }
+  spielstandSichern();
 }
 function wegScrollUm(dz) {
   const max = Math.max(0, KAMPF.wegZeilen.length - KAMPF.wegSichtbar);
@@ -2737,7 +2795,9 @@ function kampfGewonnen() {
       /* Abschluss: Boss besiegt – Stoppuhr anhalten (Abschnitt 6) */
       SPIEL.endZeit = Date.now();
       effekt('sieg');
-      KAMPF = null; SPIEL.zustand = 'ende'; return;
+      KAMPF = null; SPIEL.zustand = 'ende';
+      spielstandLoeschen();
+      return;
     }
     nachricht('Der Weg ist frei!');
     if (gb.gegenstandName) z.gegenstandDraussen = true;
@@ -2748,6 +2808,7 @@ function kampfGewonnen() {
   /* Herz-Aufladung: Nach jedem gewonnenen Kampf sind die Herzen
      wieder voll (leicht/standard 3, plus 2). */
   SPIELER.herzen = maxHerzen();
+  spielstandSichern();
 }
 
 function tickKampf() {
@@ -2761,6 +2822,7 @@ function tickKampf() {
         /* Nächste Bossphase mit neuer Verfahrenswahl (9.2) */
         KAMPF.bossPhase++;
         bossAufgabeErzeugen(true);
+        spielstandSichern();
       } else {
         kampfMeldung('Treffer! Noch ' + m.hp + ' Treffer nötig.');
         neueAufgabe(KAMPF.sfTyp);
@@ -2874,13 +2936,13 @@ function werkzeugBenutzen(name) {
    und „Bumerang“ (64 px) vollständig hineinpassen. */
 function werkzeugLeisteZeichnen(g, y) {
   werkzeugeVerfuegbar().forEach(function (name, i) {
-    const x = 4 + (i % 2) * 128, yk = y + Math.floor(i / 2) * 14;
+    const x = 4 + (i % 2) * 128, yk = y + Math.floor(i / 2) * 19;
     if (KAMPF.werkzeugBenutzt[name]) {
-      panelZeichnen(g, x, yk, 120, 12);
-      zeichneText(g, name, x + Math.floor((120 - textBreite(name)) / 2), yk + 2, GRAU);
+      panelZeichnen(g, x, yk, 120, 17);
+      zeichneText(g, name, x + Math.floor((120 - textBreite(name)) / 2), yk + 4, GRAU);
     } else {
-      zeichneKnopf(g, x, yk, 120, 12, name);
-      KAMPF.regionen.push({ x: x, y: yk, b: 120, h: 12, aktion: 'werkzeug:' + name });
+      zeichneKnopf(g, x, yk, 120, 17, name);
+      KAMPF.regionen.push({ x: x, y: yk, b: 120, h: 17, aktion: 'werkzeug:' + name });
     }
   });
 }
@@ -2905,19 +2967,33 @@ function kampfEnter() {
     KAMPF.werkzeugText = '';
     return;
   }
+  /* Hinweis zum zweiten Versuch: Enter schließt ihn, solange die
+     Eingabe noch unverändert ist; danach gibt Enter die Antwort ab. */
+  if (KAMPF.modus === 'aufgabe' && KAMPF.versuchHinweis && KAMPF.meldungDauer <= 0) {
+    const x = parseEingabe(KAMPF.eingabeX), y = parseEingabe(KAMPF.eingabeY);
+    if (!x || !y || antwortSchluessel({ typ: 'paar', x: x, y: y }) === KAMPF.letzteFalsche) {
+      KAMPF.versuchHinweis = '';
+      return;
+    }
+  }
   kampfOK();
 }
 
 /* Eingaben: Bildschirm-Zahlenfeld, Knöpfe, Felder (7/9.1). */
 function kampfAktion(a) {
   if (a === 'ok') kampfOK();
+  else if (a === 'rueck') kampfZeichenLoeschen();
   else if (a === 'loeschen') kampfFeldLeeren();
   else if (a.indexOf('z:') === 0) kampfZeichen(a.substr(2));
   else if (a === 'feldx') kampfFeldWechseln('x');
   else if (a === 'feldy') kampfFeldWechseln('y');
   else if (a === 'antwortKeine') kampfAntwort({ typ: 'keine' });
   else if (a === 'antwortUnendlich') kampfAntwort({ typ: 'unendlich' });
-  else if (a === 'hinweis') KAMPF.hinweisOffen = !KAMPF.hinweisOffen;
+  else if (a === 'hinweis') {
+    KAMPF.hinweisOffen = KAMPF.versuchHinweis ? true : !KAMPF.hinweisOffen;
+    KAMPF.versuchHinweis = '';
+  }
+  else if (a === 'versuchZu') KAMPF.versuchHinweis = '';
   else if (a === 'werkzeugZu') { KAMPF.fernrohrOffen = false; KAMPF.werkzeugText = ''; }
   else if (a.indexOf('werkzeug:') === 0) werkzeugBenutzen(a.substr(9));
   else if (a === 'wahl:0') wahlTreffen(0);
@@ -2941,7 +3017,8 @@ function kampfTipp(p) {
 }
 
 /* Physische Tastatur im Kampf (Abschnitt 7): Ziffern, Komma,
-   Minus, Bruchstrich, Löschen (Backspace), OK (Enter),
+   Minus, Bruchstrich, Backspace (letztes Zeichen), Entf (ganzes Feld),
+   OK (Enter),
    Pfeiltasten, K = keine Lösung, U = unendlich viele, H = Hinweis,
    M = Ton an/aus, 1/2/3 = Verfahrenswahl im Bosskampf. */
 function kampfTastatur(e) {
@@ -2964,7 +3041,8 @@ function kampfTastatur(e) {
   if (k === ',' || k === '.') { kampfZeichen(','); e.preventDefault(); return; }
   if (k === '-' || k === '−') { kampfZeichen('−'); e.preventDefault(); return; }
   if (k === '/') { kampfZeichen('/'); e.preventDefault(); return; }
-  if (k === 'Backspace') { kampfFeldLeeren(); e.preventDefault(); return; }
+  if (k === 'Backspace') { kampfZeichenLoeschen(); e.preventDefault(); return; }
+  if (k === 'Delete') { kampfFeldLeeren(); e.preventDefault(); return; }
   if (k === 'Enter') { kampfEnter(); e.preventDefault(); return; }
   if (k === 'ArrowUp') {
     if (KAMPF.modus === 'weg') wegScrollUm(-2); else kampfFeldWechseln('x');
@@ -2977,7 +3055,7 @@ function kampfTastatur(e) {
   if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); return; }
   if (k === 'k' || k === 'K') { kampfAntwort({ typ: 'keine' }); return; }
   if (k === 'u' || k === 'U') { kampfAntwort({ typ: 'unendlich' }); return; }
-  if (k === 'h' || k === 'H') { KAMPF.hinweisOffen = !KAMPF.hinweisOffen; return; }
+  if (k === 'h' || k === 'H') { kampfAktion('hinweis'); return; }
 }
 
 /* Panel mit Facetten-Rahmen für den Kampfbildschirm. */
@@ -2992,7 +3070,7 @@ function panelZeichnen(g, x, y, b, h) {
    und kurzem Eindrück-Effekt nach dem Antippen. */
 function zeichneKnopf(g, x, y, b, h, text) {
   const F = PALETTE;
-  const dr = KAMPF.druck;
+  const dr = KAMPF && KAMPF.druck;
   const gedrueckt = dr && (SPIEL.frame - dr.frame) <= 6
     && dr.x === x && dr.y === y && dr.b === b && dr.h === h;
   g.fillStyle = F[gedrueckt ? NACHT : DUNKELGRAU]; g.fillRect(x, y, b, h);
@@ -3060,6 +3138,7 @@ function zeichneKampf() {
   for (let i = 0; i < maxHerzen(); i++) {
     g.drawImage(i < SPIELER.herzen ? HERZ_VOLL : HERZ_LEER, 252 - (maxHerzen() - i) * 9, 0);
   }
+  if (KAMPF.versuch === 2) zeichneText(g, '2. Versuch', 140, 0, GELB);
   if (KAMPF.modus === 'wahl') { zeichneKampfWahl(g); return; }
   if (KAMPF.modus === 'wahlEnde') { zeichneKampfWahlEnde(g); return; }
   if (KAMPF.verfahren === 'grafisch') zeichneKampfGrafisch(g);
@@ -3077,12 +3156,12 @@ function zeichneKampfWahl(g) {
   zeichneTextMitte(g, 'Welches Verfahren ist am', 52, HELLGRAU);
   zeichneTextMitte(g, 'geschicktesten?', 62, HELLGRAU);
   for (let i = 0; i < 3; i++) {
-    const y = 76 + i * 16;
-    zeichneKnopf(g, 64, y, 128, 14, VERFAHREN_KURZ[WAHL_VERFAHREN[i]]);
-    if (i === KAMPF.wahlAuswahl) zeichneText(g, '>', 52, y + 3, GELB);
-    KAMPF.regionen.push({ x: 64, y: y, b: 128, h: 14, aktion: 'wahl:' + i });
+    const y = 74 + i * 19;
+    zeichneKnopf(g, 64, y, 128, 17, VERFAHREN_KURZ[WAHL_VERFAHREN[i]]);
+    if (i === KAMPF.wahlAuswahl) zeichneText(g, '>', 52, y + 5, GELB);
+    KAMPF.regionen.push({ x: 64, y: y, b: 128, h: 17, aktion: 'wahl:' + i });
   }
-  zeichneTextMitte(g, '(Taste 1, 2, 3 oder antippen)', 132, HELLGRAU);
+  zeichneTextMitte(g, '(Taste 1, 2, 3 oder antippen)', 136, HELLGRAU);
   kampfArena(g, 202);
 }
 
@@ -3106,8 +3185,8 @@ function zeichneKampfWahlEnde(g) {
     });
   }
   zeichneText(g, '(Enter)', 4, 226, HELLGRAU);
-  zeichneKnopf(g, 168, 225, 84, 13, 'Weiter');
-  KAMPF.regionen.push({ x: 168, y: 225, b: 84, h: 13, aktion: 'wahlWeiter' });
+  zeichneKnopf(g, 168, 221, 84, 17, 'Weiter');
+  KAMPF.regionen.push({ x: 168, y: 221, b: 84, h: 17, aktion: 'wahlWeiter' });
 }
 
 /* Eingabefeld „x = [____]" / „y = [____]": Facetten-Rahmen, das
@@ -3128,21 +3207,19 @@ function feldZeichnen(g, welches, x, y, breite) {
     g.fillStyle = PALETTE[WEISS];
     g.fillRect(fx + 2 + text.length * 8, y, 3, 8);
   }
-  KAMPF.regionen.push({ x: x, y: y - 2, b: breite + 28, h: 12, aktion: 'feld' + welches });
+  KAMPF.regionen.push({ x: x, y: y - 3, b: breite + 28, h: 15, aktion: 'feld' + welches });
 }
 
-/* Bildschirm-Zahlenfeld (Abschnitt 7) */
+/* Bildschirm-Zahlenfeld (Abschnitt 7): ← löscht das letzte Zeichen,
+   AC das ganze Feld. Höhe insgesamt 91 px. */
 function zeichneZahlenfeld(g, y0) {
-  const labels = [['7', '8', '9', '/'], ['4', '5', '6', ','], ['1', '2', '3', '−'], ['0', 'AC', 'OK']];
+  const labels = [['7', '8', '9', '/'], ['4', '5', '6', ','], ['1', '2', '3', '−'], ['0', '←', 'AC', 'OK']];
   const spalten = [4, 64, 124, 184];
-  const aktionen = [['z:7', 'z:8', 'z:9', 'z:/'], ['z:4', 'z:5', 'z:6', 'z:,'], ['z:1', 'z:2', 'z:3', 'z:−'], ['z:0', 'loeschen', 'ok']];
+  const aktionen = [['z:7', 'z:8', 'z:9', 'z:/'], ['z:4', 'z:5', 'z:6', 'z:,'], ['z:1', 'z:2', 'z:3', 'z:−'], ['z:0', 'rueck', 'loeschen', 'ok']];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
-      if (r === 3 && c === 3) continue;          /* OK über zwei Spalten */
-      const istOK = (r === 3 && c === 2);
-      const b = istOK ? 118 : 58;
-      zeichneKnopf(g, spalten[c], y0 + r * 24, b, 22, labels[r][c]);
-      KAMPF.regionen.push({ x: spalten[c], y: y0 + r * 24, b: b, h: 22, aktion: aktionen[r][c] });
+      zeichneKnopf(g, spalten[c], y0 + r * 23, 58, 22, labels[r][c]);
+      KAMPF.regionen.push({ x: spalten[c], y: y0 + r * 23, b: 58, h: 22, aktion: aktionen[r][c] });
     }
   }
 }
@@ -3155,51 +3232,55 @@ function zeichneKampfAlgebraisch(g) {
   zeichneText(g, kampfGleichungsZeile('I: ', sys.g1, 31), 4, 12, WEISS);
   zeichneText(g, kampfGleichungsZeile('∧ II: ', sys.g2, 31), 4, 22, WEISS);
   /* Eingabe und Antwort-Schaltflächen (alle drei immer angeboten) */
-  const eY = 38;
+  const eY = 39;
   feldZeichnen(g, 'x', 4, eY, 80);
-  feldZeichnen(g, 'y', 4, eY + 14, 80);
-  zeichneKnopf(g, 118, eY - 1, 134, 13, 'keine Lösung');
-  KAMPF.regionen.push({ x: 118, y: eY - 1, b: 134, h: 13, aktion: 'antwortKeine' });
-  zeichneKnopf(g, 118, eY + 14, 134, 13, 'unendl. viele');
-  KAMPF.regionen.push({ x: 118, y: eY + 14, b: 134, h: 13, aktion: 'antwortUnendlich' });
+  feldZeichnen(g, 'y', 4, eY + 16, 80);
+  zeichneKnopf(g, 118, eY - 4, 134, 15, 'keine Lösung');
+  KAMPF.regionen.push({ x: 118, y: eY - 4, b: 134, h: 15, aktion: 'antwortKeine' });
+  zeichneKnopf(g, 118, eY + 12, 134, 15, 'unendl. viele');
+  KAMPF.regionen.push({ x: 118, y: eY + 12, b: 134, h: 15, aktion: 'antwortUnendlich' });
   /* Lückenschritt (leicht) und Hinweis-Schaltfläche (bis standard) */
-  const lueckeY = eY + 30;
+  const lueckeY = eY + 32;
   if (KAMPF.niveau === 'leicht') zeichneText(g, KAMPF.aufgabe.luecke, 4, lueckeY, HELLGRUEN);
   if (KAMPF.niveau !== 'plus') {
-    zeichneKnopf(g, 196, lueckeY - 1, 56, 12, 'Hinweis');
-    KAMPF.regionen.push({ x: 196, y: lueckeY - 1, b: 56, h: 12, aktion: 'hinweis' });
+    zeichneKnopf(g, 188, lueckeY - 4, 64, 15, 'Hinweis');
+    KAMPF.regionen.push({ x: 188, y: lueckeY - 4, b: 64, h: 15, aktion: 'hinweis' });
   }
   /* Fernrohr (Abschnitt 6): Skizze beider Geraden ersetzt das
      Zahlenfeld; eine Region über dem Panel schließt es wieder. */
   if (KAMPF.fernrohrOffen) {
-    const py = lueckeY + 14;
+    const py = lueckeY + 13;
     panelZeichnen(g, 0, py, 256, 240 - py);
     zeichneKoordinatensystem(g, 64, py, sys.g1, sys.g2, KAMPF.niveau !== 'leicht');
     zeichneTextMitte(g, 'Schließen: Enter oder antippen', py + 134, HELLGRAU);
     KAMPF.regionen.push({ x: 0, y: py, b: 256, h: 240 - py, aktion: 'werkzeugZu' });
     return;
   }
-  zeichneZahlenfeld(g, lueckeY + 14);
+  zeichneZahlenfeld(g, lueckeY + 13);
   /* Unten: Meldung > Werkzeugtext > Hinweis (Abschnitt 6).
      Das Panel ersetzt dann Werkzeugleiste und Arena. */
   const werkzeugAktiv = KAMPF.meldungDauer <= 0 && !!KAMPF.werkzeugText;
   let unten = [];
   if (KAMPF.meldungDauer > 0) unten = textUmbruch(KAMPF.meldung, 30);
   else if (KAMPF.werkzeugText) unten = textUmbruch(KAMPF.werkzeugText, 30);
+  else if (KAMPF.versuchHinweis) unten = ['Noch nicht richtig.'].concat(textUmbruch(KAMPF.versuchHinweis, 30));
   else if (KAMPF.hinweisOffen) unten = textUmbruch(KAMPF.aufgabe.hinweis, 30);
   if (unten.length) {
     /* Hinweis/Meldung/Werkzeug ersetzt die Arena, Zeilenabstand 9 px */
-    panelZeichnen(g, 0, 182, 256, 58);
+    panelZeichnen(g, 0, 178, 256, 62);
     for (let i = 0; i < unten.length && i < 6; i++) {
-      zeichneText(g, unten[i], 4, 187 + i * 9, HELLGRAU);
+      zeichneText(g, unten[i], 4, 183 + i * 9, HELLGRAU);
     }
     if (werkzeugAktiv) {
-      KAMPF.regionen.push({ x: 0, y: 182, b: 256, h: 58, aktion: 'werkzeugZu' });
+      KAMPF.regionen.push({ x: 0, y: 178, b: 256, h: 62, aktion: 'werkzeugZu' });
+    } else if (KAMPF.meldungDauer <= 0 && KAMPF.versuchHinweis) {
+      zeichneText(g, 'Antippen: schließen', 4, 229, GRAU);
+      KAMPF.regionen.push({ x: 0, y: 178, b: 256, h: 62, aktion: 'versuchZu' });
     }
   } else {
     if (werkzeugeVerfuegbar().length) {
-      werkzeugLeisteZeichnen(g, 184);
-      kampfArenaFlach(g, 214);
+      werkzeugLeisteZeichnen(g, 178);
+      kampfArenaFlach(g, 216);
     } else kampfArena(g, 202);
   }
 }
@@ -3213,44 +3294,47 @@ function zeichneKampfGrafisch(g) {
   /* Farbe der Gleichung = Farbe der Geraden im Koordinatensystem */
   zeichneText(g, kampfGleichungsZeile('I: ', sys.g1, 15), 133, 11, HELLROT);
   zeichneText(g, kampfGleichungsZeile('∧ II: ', sys.g2, 15), 133, 21, HELLBLAU);
-  feldZeichnen(g, 'x', 132, 44, 88);
-  feldZeichnen(g, 'y', 132, 58, 88);
-  zeichneKnopf(g, 132, 72, 120, 13, 'keine Lösung');
-  KAMPF.regionen.push({ x: 132, y: 72, b: 120, h: 13, aktion: 'antwortKeine' });
-  zeichneKnopf(g, 132, 87, 120, 13, 'unendl. viele');
-  KAMPF.regionen.push({ x: 132, y: 87, b: 120, h: 13, aktion: 'antwortUnendlich' });
+  feldZeichnen(g, 'x', 132, 37, 88);
+  feldZeichnen(g, 'y', 132, 52, 88);
+  zeichneKnopf(g, 132, 66, 120, 15, 'keine Lösung');
+  KAMPF.regionen.push({ x: 132, y: 66, b: 120, h: 15, aktion: 'antwortKeine' });
+  zeichneKnopf(g, 132, 82, 120, 15, 'unendl. viele');
+  KAMPF.regionen.push({ x: 132, y: 82, b: 120, h: 15, aktion: 'antwortUnendlich' });
   if (KAMPF.niveau === 'leicht') {
     textUmbruch(KAMPF.aufgabe.luecke, 15).forEach(function (z, i) {
-      zeichneText(g, z, 132, 104 + i * 8, HELLGRUEN);
+      zeichneText(g, z, 132, 101 + i * 8, HELLGRUEN);
     });
   }
   if (KAMPF.niveau !== 'plus') {
-    zeichneKnopf(g, 196, 122, 56, 12, 'Hinweis');
-    KAMPF.regionen.push({ x: 196, y: 122, b: 56, h: 12, aktion: 'hinweis' });
+    zeichneKnopf(g, 194, 121, 58, 17, 'Hinweis');
+    KAMPF.regionen.push({ x: 194, y: 121, b: 58, h: 17, aktion: 'hinweis' });
   }
   /* Bumerang (Abschnitt 6): im grafischen Kampf das einzige Werkzeug.
      Knopf „Probe“ (kurz genug neben „Hinweis“); er steht dort, wo
      sonst die kleine Arena ist, die dann entfällt. */
   if (werkzeugeVerfuegbar().indexOf('Bumerang') >= 0) {
     if (KAMPF.werkzeugBenutzt.Bumerang) {
-      panelZeichnen(g, 132, 122, 60, 12);
-      zeichneText(g, 'Probe', 132 + Math.floor((60 - textBreite('Probe')) / 2), 124, GRAU);
+      panelZeichnen(g, 132, 121, 60, 17);
+      zeichneText(g, 'Probe', 132 + Math.floor((60 - textBreite('Probe')) / 2), 125, GRAU);
     } else {
-      zeichneKnopf(g, 132, 122, 60, 12, 'Probe');
-      KAMPF.regionen.push({ x: 132, y: 122, b: 60, h: 12, aktion: 'werkzeug:Bumerang' });
+      zeichneKnopf(g, 132, 121, 60, 17, 'Probe');
+      KAMPF.regionen.push({ x: 132, y: 121, b: 60, h: 17, aktion: 'werkzeug:Bumerang' });
     }
   } else kampfArenaKlein(g);
   /* Meldung, Werkzeugtext oder Hinweis als Kasten über dem
      Koordinatensystem (Vorrang, Abschnitt 6) */
   const kastenText = KAMPF.meldungDauer > 0 ? KAMPF.meldung
     : (KAMPF.werkzeugText ? KAMPF.werkzeugText
-    : (KAMPF.hinweisOffen ? KAMPF.aufgabe.hinweis : ''));
+    : (KAMPF.versuchHinweis ? 'Noch nicht richtig.\n' + KAMPF.versuchHinweis + '\n(antippen: zu)'
+    : (KAMPF.hinweisOffen ? KAMPF.aufgabe.hinweis : '')));
   if (kastenText) {
     const zeilen = textUmbruch(kastenText, 15);
     panelZeichnen(g, 2, 40, 128, 8 + zeilen.length * 8);
     for (let i = 0; i < zeilen.length; i++) zeichneText(g, zeilen[i], 6, 44 + i * 8, HELLGRAU);
     if (KAMPF.meldungDauer <= 0 && KAMPF.werkzeugText) {
       KAMPF.regionen.push({ x: 2, y: 40, b: 128, h: 8 + zeilen.length * 8, aktion: 'werkzeugZu' });
+    } else if (KAMPF.meldungDauer <= 0 && KAMPF.versuchHinweis) {
+      KAMPF.regionen.push({ x: 2, y: 40, b: 128, h: 8 + zeilen.length * 8, aktion: 'versuchZu' });
     }
   }
   zeichneZahlenfeld(g, 142);
@@ -3289,13 +3373,14 @@ function zeichneKampfWeg(g) {
   /* Panel als Hintergrund: heller Kontrast für den Rechenweg */
   panelZeichnen(g, 0, 0, 256, 240);
   zeichneText(g, 'Lösungsweg: ' + VERFAHREN_KURZ[KAMPF.verfahren], 4, 1, GELB);
-  zeichneText(g, 'Falsch. Ein Herz verloren!', 4, 13, HELLROT);
+  zeichneText(g, SPIELER.herzen <= 0 ? 'Falsch. Keine Herzen mehr!' : 'Falsch. Ein Herz verloren!',
+    4, 13, HELLROT);
   textUmbruch(KAMPF.fehlerHinweis, 30).forEach(function (z, i) {
     zeichneText(g, z, 4, 24 + i * 10, WEISS);
   });
   const kopfHoehe = 24 + textUmbruch(KAMPF.fehlerHinweis, 30).length * 10 + 6;
   /* sichtbare Zeilen + Scrollbalken (Zeilenabstand 10 px) */
-  const sichtbar = Math.max(4, Math.floor((220 - kopfHoehe) / 10));
+  const sichtbar = Math.max(4, Math.floor((218 - kopfHoehe) / 10));
   KAMPF.wegSichtbar = sichtbar;
   for (let i = 0; i < sichtbar; i++) {
     const zeile = KAMPF.wegZeilen[KAMPF.wegScroll + i];
@@ -3304,20 +3389,19 @@ function zeichneKampfWeg(g) {
   }
   const maxScroll = Math.max(0, KAMPF.wegZeilen.length - sichtbar);
   if (maxScroll > 0) {
-    zeichneKnopf(g, 244, 100, 10, 12, '▲');
-    KAMPF.regionen.push({ x: 244, y: 100, b: 10, h: 12, aktion: 'scrollHoch' });
-    zeichneKnopf(g, 244, 116, 10, 12, '▼');
-    KAMPF.regionen.push({ x: 244, y: 116, b: 10, h: 12, aktion: 'scrollRunter' });
-    const anteil = sichtbar / KAMPF.wegZeilen.length;
-    g.fillStyle = PALETTE[DUNKELGRAU]; g.fillRect(247, 132, 4, 88);
+    /* große Pfeile unten links; am iPad geht auch Wischen */
+    zeichneKnopf(g, 4, 221, 44, 17, '▲');
+    KAMPF.regionen.push({ x: 4, y: 221, b: 44, h: 17, aktion: 'scrollHoch' });
+    zeichneKnopf(g, 54, 221, 44, 17, '▼');
+    KAMPF.regionen.push({ x: 54, y: 221, b: 44, h: 17, aktion: 'scrollRunter' });
+    const bahn = 216 - kopfHoehe, anteil = sichtbar / KAMPF.wegZeilen.length;
+    g.fillStyle = PALETTE[DUNKELGRAU]; g.fillRect(248, kopfHoehe, 4, bahn);
     g.fillStyle = PALETTE[HELLGRAU];
-    g.fillRect(247, 132 + Math.round(88 * KAMPF.wegScroll / Math.max(1, KAMPF.wegZeilen.length)), 4, Math.max(4, Math.round(88 * anteil)));
+    g.fillRect(248, kopfHoehe + Math.round(bahn * KAMPF.wegScroll / KAMPF.wegZeilen.length), 4,
+      Math.max(4, Math.round(bahn * anteil)));
   }
-  zeichneKnopf(g, 168, 225, 84, 13, 'Weiter');
-  KAMPF.regionen.push({ x: 168, y: 225, b: 84, h: 13, aktion: 'weiter' });
-  if (SPIELER.herzen <= 0) {
-    zeichneText(g, 'Keine Herzen mehr!', 4, 227, ROT);
-  }
+  zeichneKnopf(g, 168, 221, 84, 17, 'Weiter');
+  KAMPF.regionen.push({ x: 168, y: 221, b: 84, h: 17, aktion: 'weiter' });
 }
 
 /* ============================================================
@@ -3472,6 +3556,8 @@ const SPIEL = {
   meldungen: [],           // { text, dauer } – Zeile unten im HUD
   statistik: null,         // Auswertung für den Endbildschirm (Abschnitt 6)
   endZeit: 0,              // Zeitpunkt des Boss-Siegs
+  gespeichert: null,       // gelesener Spielstand für „Weiterspielen“
+  weiterGewaehlt: false,   // Titelbild: „Weiterspielen“ statt Niveau markiert
   seiten: [], seite: 0, danach: null   // Intro-Seiten (Geschichte, Anleitung)
 };
 const GEBIET_ZUSTAND = [];
@@ -3508,6 +3594,7 @@ function neuesSpiel() {
   /* Einleitungssatz zum Startgebiet (Abschnitt 6) */
   GEBIET_ZUSTAND[0].betreten = true;
   nachricht(GEBIETE[0].text);
+  spielstandSichern();
 }
 
 /* Nach dem Game over: Neustart am Anfang des aktuellen Gebiets. */
@@ -3523,6 +3610,79 @@ function starteGebietNeu() {
   SPIEL.meldungen = [];
   SPIEL.wechsel = null;
   SPIEL.zustand = 'welt';
+  spielstandSichern();
+}
+
+/* ---------- Spielstand (nur lokal im Browser, ohne Namen) ----------
+   Gesichert wird bei jedem Fortschritt und beim Verlassen der Seite.
+   Ist kein Speicher verfügbar, läuft das Spiel ohne Sicherung weiter. */
+const SPIELSTAND_SCHLUESSEL = 'mira-spielstand';
+const SPIELSTAND_VERSION = 1;    /* erhöhen, wenn sich Karten oder Aufbau ändern */
+
+function spielstandDaten() {
+  return {
+    version: SPIELSTAND_VERSION,
+    niveau: SPIEL.niveauIndex,
+    spieler: {
+      bildschirm: SPIELER.bildschirm, x: SPIELER.x, y: SPIELER.y,
+      herzen: SPIELER.herzen, gegenstaende: SPIELER.gegenstaende
+    },
+    gebiete: GEBIET_ZUSTAND,
+    statistik: SPIEL.statistik,
+    dauer: Date.now() - SPIEL.statistik.start
+  };
+}
+/* Grobe Prüfung, damit ein beschädigter Stand das Spiel nicht stört. */
+function spielstandGueltig(d) {
+  try {
+    const paar = function (p) { return p.length === 2 && p.every(Number.isFinite); };
+    return d.version === SPIELSTAND_VERSION
+      && !!NIVEAUS[d.niveau] && !!BILDSCHIRME[d.spieler.bildschirm]
+      && [d.spieler.x, d.spieler.y, d.spieler.herzen, d.dauer].every(Number.isFinite)
+      && Array.isArray(d.spieler.gegenstaende)
+      && d.gebiete.length === GEBIETE.length
+      && d.gebiete.every(function (z, gi) {
+        return Array.isArray(z.herzFallen) && z.monster.length === GEBIETE[gi].monsterSpawns.length;
+      })
+      && VERFAHREN_LISTE.every(function (v) { return paar(d.statistik.jeVerfahren[v]); })
+      && paar(d.statistik.sonderfall) && paar(d.statistik.wahl);
+  } catch (fehler) { return false; }
+}
+function spielstandSichern() {
+  if (!SPIEL.statistik || ['welt', 'kampf', 'gameover'].indexOf(SPIEL.zustand) < 0) return;
+  try { localStorage.setItem(SPIELSTAND_SCHLUESSEL, JSON.stringify(spielstandDaten())); }
+  catch (fehler) { /* kein Speicher verfügbar */ }
+}
+function spielstandLesen() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SPIELSTAND_SCHLUESSEL));
+    return spielstandGueltig(d) ? d : null;
+  } catch (fehler) { return null; }
+}
+function spielstandLoeschen() {
+  try { localStorage.removeItem(SPIELSTAND_SCHLUESSEL); } catch (fehler) { /* siehe oben */ }
+}
+/* Titelbild zeigen; mit Spielstand ist „Weiterspielen“ vorausgewählt. */
+function zumTitel() {
+  SPIEL.gespeichert = spielstandLesen();
+  SPIEL.weiterGewaehlt = !!SPIEL.gespeichert;
+  SPIEL.zustand = 'titel';
+}
+function weiterspielen() {
+  const d = SPIEL.gespeichert;
+  SPIEL.niveauIndex = d.niveau;
+  Object.assign(SPIELER, d.spieler, {
+    blick: 'unten', laufTimer: 0, schritt: 0, unverwundbar: 100, blinkDauer: 0
+  });
+  d.gebiete.forEach(function (z, gi) { GEBIET_ZUSTAND[gi] = z; });
+  SPIEL.statistik = d.statistik;
+  SPIEL.statistik.start = Date.now() - d.dauer;
+  SPIEL.endZeit = 0;
+  SPIEL.meldungen = [];
+  SPIEL.wechsel = null;
+  SPIEL.zustand = 'welt';
+  if (SPIELER.herzen <= 0) starteGebietNeu();
+  nachricht('Willkommen zurück!');
 }
 
 /* ---------- Steuerung: Tastatur und Touch ---------- */
@@ -3561,7 +3721,19 @@ window.addEventListener('blur', function () {
 });
 
 /* Touch-Steuerkreuz und A-Taste (nur auf Touch-Geräten sichtbar). */
-if (IST_TOUCH) document.getElementById('touch').style.display = 'block';
+const TOUCH_EBENE = document.getElementById('touch');
+if (IST_TOUCH) TOUCH_EBENE.style.display = 'block';
+
+/* Im Kampf wird direkt auf die Schaltflächen getippt. Steuerkreuz und
+   A-Taste würden dort Teile des Zahlenfelds verdecken und entfallen. */
+let touchSichtbar = true;
+function touchEbeneAktualisieren() {
+  const soll = SPIEL.zustand !== 'kampf';
+  if (!IST_TOUCH || soll === touchSichtbar) return;
+  touchSichtbar = soll;
+  TOUCH_EBENE.style.display = soll ? 'block' : 'none';
+  TASTEN.hoch = TASTEN.runter = TASTEN.links = TASTEN.rechts = false;
+}
 
 /* Doppelte Eingaben verhindern: Ist ein touchstart nicht abbrechbar
    (z. B. im Vollbild), schickt der Browser zusätzlich einen
@@ -3617,8 +3789,9 @@ function verarbeiteTipp(p) {
     for (let i = 0; i < TITEL_BEREICHE.length; i++) {
       const r = TITEL_BEREICHE[i];
       if (p.x >= r.x && p.x < r.x + r.b && p.y >= r.y && p.y < r.y + r.h) {
-        if (SPIEL.niveauIndex === i) ereignisse.push('enter');
-        else SPIEL.niveauIndex = i;
+        if (r.weiter) { SPIEL.weiterGewaehlt = true; ereignisse.push('enter'); }
+        else if (!SPIEL.weiterGewaehlt && SPIEL.niveauIndex === i) ereignisse.push('enter');
+        else { SPIEL.niveauIndex = i; SPIEL.weiterGewaehlt = false; }
         return;
       }
     }
@@ -3631,6 +3804,16 @@ SPIELLEINWAND.addEventListener('touchstart', function (e) {
   audioStart();
   verarbeiteTipp(spielKoordinaten(e.changedTouches[0]));
 }, { passive: false });
+/* Lösungsweg per Wischen scrollen: 10 Spielpixel = 1 Zeile */
+let wischY = null;
+SPIELLEINWAND.addEventListener('touchstart', function (e) {
+  wischY = spielKoordinaten(e.changedTouches[0]).y;
+}, { passive: true });
+SPIELLEINWAND.addEventListener('touchmove', function (e) {
+  if (wischY === null || !KAMPF || KAMPF.modus !== 'weg') return;
+  const zeilen = Math.trunc((wischY - spielKoordinaten(e.changedTouches[0]).y) / 10);
+  if (zeilen !== 0) { wegScrollUm(zeilen); wischY -= zeilen * 10; }
+}, { passive: true });
 SPIELLEINWAND.addEventListener('mousedown', function (e) {
   if (mausNachBeruehrung(e)) return;
   audioStart();
@@ -3662,6 +3845,7 @@ if (IST_TOUCH) {
 let pauseBeginn = 0;
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
+    spielstandSichern();
     pauseBeginn = Date.now();
     if (AUDIO.ctx && AUDIO.ctx.suspend) { try { AUDIO.ctx.suspend(); } catch (fehler) {} }
   } else if (pauseBeginn) {
@@ -3670,6 +3854,8 @@ document.addEventListener('visibilitychange', function () {
     if (AUDIO.ctx && AUDIO.ctx.resume) { try { AUDIO.ctx.resume(); } catch (fehler) {} }
   }
 });
+
+window.addEventListener('pagehide', function () { if (!document.hidden) spielstandSichern(); });
 
 /* ---------- Welt-Logik ---------- */
 function ausgangRechtsMoeglich() {
@@ -3727,10 +3913,12 @@ function aufsammeln() {
     const ix = gb.gegenstandPos.x * 16, iy = gb.gegenstandPos.y * 16;
     if (bx < ix + 15 && bx + 10 > ix + 1 && by < iy + 15 && by + 7 > iy + 1) {
       z.gegenstandMitgenommen = true;
-      SPIELER.gegenstaende.push(gb.gegenstandName);
+      /* Nach einem Game over liegt der Gegenstand wieder da: nicht doppelt zählen */
+      if (SPIELER.gegenstaende.indexOf(gb.gegenstandName) < 0) SPIELER.gegenstaende.push(gb.gegenstandName);
       /* Ein Satz zum Gegenstand (Abschnitt 6) */
       nachricht(gb.gegenstandText || ('Du hast das ' + gb.gegenstandName + '!'));
       effekt('gegenstand');
+      spielstandSichern();
     }
   }
 }
@@ -3811,9 +3999,17 @@ function tickWelt() {
 function tickTitel() {
   for (let i = 0; i < ereignisse.length; i++) {
     const e = ereignisse[i];
-    if (e === 'hoch') SPIEL.niveauIndex = (SPIEL.niveauIndex + 2) % 3;
-    else if (e === 'runter') SPIEL.niveauIndex = (SPIEL.niveauIndex + 1) % 3;
-    else if (e === 'enter') { starteIntro(geschichteSeiten(), neuesSpiel); return; }
+    if (e === 'hoch' || e === 'runter') {
+      /* Auswahl: 0-2 Niveau, 3 „Weiterspielen“ (nur mit Spielstand) */
+      const n = SPIEL.gespeichert ? 4 : 3;
+      const wahl = ((SPIEL.weiterGewaehlt ? 3 : SPIEL.niveauIndex) + (e === 'hoch' ? n - 1 : 1)) % n;
+      SPIEL.weiterGewaehlt = wahl === 3;
+      if (wahl < 3) SPIEL.niveauIndex = wahl;
+    } else if (e === 'enter') {
+      if (SPIEL.weiterGewaehlt) { weiterspielen(); return; }
+      starteIntro(geschichteSeiten(), neuesSpiel);
+      return;
+    }
   }
 }
 
@@ -3847,6 +4043,7 @@ function tick() {
       SPIELER.bildschirm = SPIEL.wechsel.ziel;
       SPIELER.x = SPIEL.wechsel.zielX;
       SPIEL.wechsel = null;
+      spielstandSichern();
       /* Ein Satz beim Betreten eines neuen Gebiets (Abschnitt 6) */
       const neuGebiet = BILDSCHIRME[SPIELER.bildschirm].gebietIndex;
       if (neuGebiet !== altGebiet && !GEBIET_ZUSTAND[neuGebiet].betreten) {
@@ -3871,7 +4068,7 @@ function tick() {
       if (ereignisse.indexOf('enter') >= 0) starteGebietNeu();
       break;
     case 'ende':
-      if (ereignisse.indexOf('enter') >= 0) SPIEL.zustand = 'titel';
+      if (ereignisse.indexOf('enter') >= 0) zumTitel();
       break;
   }
   ereignisse = [];
@@ -4156,21 +4353,31 @@ function zeichneTitel() {
     'verwirrt. Hilf Mira, die',
     'Schnittpunkte wiederfinden!'
   ];
-  for (let i = 0; i < story.length; i++) zeichneTextMitte(g, story[i], 66 + i * 10, HELLGRAU);
-  zeichneTextMitte(g, 'Wähle dein Niveau:', 124, WEISS);
+  const stand = SPIEL.gespeichert;
+  if (stand) {
+    /* Mit Spielstand steht „Weiterspielen“ an der Stelle der Geschichte */
+    zeichneKnopf(g, 56, 70, 144, 22, 'Weiterspielen');
+    if (SPIEL.weiterGewaehlt) zeichneText(g, '>', 44, 77, GELB);
+    zeichneTextMitte(g, BILDSCHIRME[stand.spieler.bildschirm].gebiet.name
+      + ', Niveau ' + NIVEAUS[stand.niveau], 98, HELLGRAU);
+  } else {
+    for (let i = 0; i < story.length; i++) zeichneTextMitte(g, story[i], 66 + i * 10, HELLGRAU);
+  }
+  zeichneTextMitte(g, stand ? 'Oder neu beginnen:' : 'Wähle dein Niveau:', 122, WEISS);
   TITEL_BEREICHE = [];
   for (let i = 0; i < NIVEAUS.length; i++) {
-    const y = 136 + i * 11;
-    const ausgewaehlt = (i === SPIEL.niveauIndex);
+    const y = 134 + i * 14;
+    const ausgewaehlt = (i === SPIEL.niveauIndex) && !SPIEL.weiterGewaehlt;
     zeichneTextMitte(g, NIVEAUS[i], y, ausgewaehlt ? GELB : HELLGRAU);
     if (ausgewaehlt) {
       zeichneText(g, '>', Math.floor((256 - NIVEAUS[i].length * 8) / 2) - 12, y, GELB);
     }
-    TITEL_BEREICHE.push({ x: 80, y: y, b: 96, h: 11 });
+    TITEL_BEREICHE.push({ x: 64, y: y - 3, b: 128, h: 14 });
   }
+  if (stand) TITEL_BEREICHE.push({ x: 56, y: 70, b: 144, h: 22, weiter: true });
   zeichneTextMitte(g,
     IST_TOUCH ? 'Steuerkreuz: Laufen, A: Wählen' : 'Pfeiltasten oder WASD: Laufen',
-    176, HELLGRAU);
+    178, HELLGRAU);
   zeichneTextMitte(g,
     IST_TOUCH ? 'Antippen wählt das Niveau' : 'Enter: Bestätigen',
     188, HELLGRAU);
@@ -4218,9 +4425,10 @@ function geschichteSeiten() {
       '   Kampf beginnt!',
       '3. Löse das Gleichungssystem',
       '   und gib x und y ein.',
-      '4. Richtig: Treffer! Falsch:',
-      '   Du verlierst ein Herz.'
-    ]) },
+      '4. Richtig: Treffer! Falsch:'
+    ], NIVEAUS[SPIEL.niveauIndex] === 'plus'
+      ? ['   Du verlierst ein Herz.']
+      : ['   Du hast einen 2. Versuch.', '   Danach kostet es ein Herz.']) },
     { titel: 'DEIN WEG', sprite: null, zeilen: [
       'Besiege alle Monster eines',
       'Gebiets. Dann öffnet sich',
@@ -4329,6 +4537,10 @@ function zeichneGameover() {
 }
 
 /* Übungstipp: schwächstes Verfahren heraussuchen (Abschnitt 6) */
+const VERFAHREN_ARTIKEL = {
+  grafisch: 'das grafische Lösen', gleichsetzen: 'das Gleichsetzungsverfahren',
+  einsetzen: 'das Einsetzungsverfahren', addition: 'das Additionsverfahren'
+};
 function uebungsTipp(st) {
   let schlechteste = null, quote = 1;
   VERFAHREN_LISTE.forEach(function (v) {
@@ -4339,7 +4551,7 @@ function uebungsTipp(st) {
     }
   });
   if (schlechteste && quote < 0.7) {
-    return 'Tipp: Übe noch einmal das ' + VERFAHREN_KURZ[schlechteste] + '!';
+    return 'Tipp: Übe noch einmal ' + VERFAHREN_ARTIKEL[schlechteste] + '!';
   }
   return 'Du beherrschst alle Verfahren. Gut gemacht!';
 }
@@ -4409,6 +4621,7 @@ function zeichneEnde() {
 
 function zeichne() {
   partikelTick();
+  touchEbeneAktualisieren();
   switch (SPIEL.zustand) {
     case 'titel': zeichneTitel(); break;
     case 'intro': zeichneIntro(); break;
@@ -4436,6 +4649,7 @@ function schleife(zeit) {
   }
   zeichne();
 }
+zumTitel();
 requestAnimationFrame(schleife);
 
 /* ============================================================
@@ -4594,7 +4808,7 @@ function selbsttest() {
     }
   });
   /* Wichtige Zeichen vorhanden (Abschnitt 4 und 8) */
-  'äöüß−|∧{}(),.·²'.split('').forEach(function (zeichen) {
+  'äöüß−–←_|∧{}(),.·²'.split('').forEach(function (zeichen) {
     if (!SCHRIFT[zeichen]) {
       fehler.push('Schriftzeichen "' + zeichen + '" fehlt');
       schriftOk = false;
@@ -4778,6 +4992,46 @@ function selbsttest() {
     }
   });
   protokoll.push({ Pruefung: 'Werkzeuge (Schwert, Bumerang, 150 Aufgaben)', Ergebnis: werkzeugFehler === 0 ? 'ok' : werkzeugFehler + ' Fehler' });
+
+  /* ---- 11. Zweiter Versuch, Texte und Spielstand ---- */
+  const vorTexten = fehler.length;
+  const zeichenPruefen = function (text, wo) {
+    text.replace(/\n/g, '').split('').forEach(function (z) {
+      if (!SCHRIFT[z]) fehler.push(wo + ': Zeichen „' + z + '“ fehlt in der Pixelschrift');
+    });
+  };
+  VERFAHREN_LISTE.forEach(function (v) {
+    ['eindeutig', 'keine', 'unendlich'].forEach(function (sf) {
+      for (let i = 0; i < 20; i++) {
+        const auf = erzeugeAufgabe(v, NIVEAUS[i % 3], sf), l = auf.loesung;
+        const antworten = [{ typ: 'keine' }, { typ: 'unendlich' },
+          { typ: 'paar', x: bGanz(97), y: bGanz(89) }];
+        if (l.typ === 'eindeutig') {
+          antworten.push({ typ: 'paar', x: l.y, y: l.x }, { typ: 'paar', x: l.x.neg(), y: l.y.neg() },
+            { typ: 'paar', x: l.x, y: bGanz(89) });
+        }
+        erzeugeWeg(auf.system, v, l).forEach(function (z) { zeichenPruefen(z, 'Lösungsweg ' + v); });
+        zeichenPruefen(auf.hinweis + (auf.luecke || ''), 'Hinweis ' + v);
+        antworten.forEach(function (a) {
+          const erg = pruefeAntwort(l, a);
+          if (erg.richtig) return;
+          const t = versuchHinweisText(auf, v, a);
+          zeichenPruefen(t + erg.hinweis, 'Zweiter Versuch ' + v);
+          /* passt in den Kasten: 4 Zeilen breit bzw. 9 Zeilen schmal */
+          const breite = v === 'grafisch' ? 15 : 30;
+          const zeilen = textUmbruch(t, breite);
+          if (!t || zeilen.length > (v === 'grafisch' ? 7 : 4)
+              || zeilen.some(function (z) { return z.length > breite; })) {
+            fehler.push('Zweiter Versuch ' + v + '/' + sf + ': Hinweis passt nicht: ' + t);
+          }
+        });
+      }
+    });
+  });
+  [null, {}, { version: 0 }, { version: SPIELSTAND_VERSION, niveau: 1 }].forEach(function (d) {
+    if (spielstandGueltig(d)) fehler.push('Spielstand: beschädigte Daten werden angenommen');
+  });
+  if (fehler.length === vorTexten) protokoll.push({ Pruefung: 'Zweiter Versuch, Texte, Spielstand', Ergebnis: 'ok' });
 
   /* Ergebnistabelle */
   console.table(protokoll);

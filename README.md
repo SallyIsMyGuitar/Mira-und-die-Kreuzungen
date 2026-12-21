@@ -25,7 +25,9 @@ Einfach `index.html` im Browser öffnen (Chrome/Safari auf dem Mac, Safari auf d
 
 - **Tastatur:** Pfeiltasten/WASD zum Laufen, Enter zum Bestätigen, F für Vollbild, M für Ton an/aus
 - **iPad:** Touch-Steuerkreuz und A-Taste werden automatisch eingeblendet; der erste Tipp schaltet in den Vollbild-Modus
-- **Kampfbildschirm:** Bildschirm-Zahlenfeld (0–9, Komma, Minus, Bruchstrich, OK)
+- **Kampfbildschirm:** Bildschirm-Zahlenfeld (0–9, Komma, Minus, Bruchstrich, ← letztes Zeichen löschen, AC Feld leeren, OK)
+- **Zweiter Versuch:** Auf leicht und standard gibt es nach dem ersten Fehler einen Hinweis und dieselbe Aufgabe noch einmal, erst dann kostet es ein Herz
+- **Spielstand:** wird lokal im Browser gesichert (ohne Namen), „Weiterspielen“ auf dem Startbildschirm
 
 Für Unterrichtszwecke lassen sich die Aufgaben reproduzieren: `index.html?seed=123` erzeugt mit demselben Seed dieselben Aufgaben (auch `zufallSeedSetzen(123)` in der Konsole). Beim Tab-Wechsel pausiert das Spiel; die gemessene Spielzeit zählt die Pause nicht mit.
 
